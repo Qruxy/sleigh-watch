@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* A gentle squish on press for every big button. */
+.press { transition: transform 0.12s ease, background-color 0.2s ease; }
+.press:active:not(:disabled) { transform: scale(0.96); }
+
+/* Handwriting lines on the letter paper. */
+.letter-line {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px dashed rgba(122, 74, 36, 0.45);
+  padding: 2px 4px;
+  color: #2b1a0c;
+  font: inherit;
+  font-size: 1.15em;
+  outline: none;
+}
+.letter-line::placeholder { color: rgba(107, 74, 42, 0.45); }
+.letter-line:focus { border-bottom-color: #b8202f; background: rgba(255, 255, 255, 0.35); border-radius: 6px 6px 0 0; }
+
+.snowflake {
+  position: absolute;
+  top: -10px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.85);
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes snow-fall {
+  0% { transform: translate3d(0, -10px, 0); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate3d(24px, 560px, 0); opacity: 0.2; }
+}

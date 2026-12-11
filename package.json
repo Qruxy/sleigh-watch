@@ -1,0 +1,32 @@
+{
+  "name": "sleigh-watch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Follow Santa's sleigh on Christmas Eve, write him a letter and get a reply. A free family site; nothing a child types leaves their device.",
+  "scripts": {
+    "copy-worker": "node -e \"require('fs').copyFileSync('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs','public/maplibre-gl-worker.mjs')\"",
+    "predev": "npm run copy-worker",
+    "prebuild": "npm run copy-worker",
+    "dev": "next dev -p 4430",
+    "build": "next build",
+    "typecheck": "tsc --noEmit",
+    "serve": "npx --yes serve@14 out -l 4431"
+  },
+  "dependencies": {
+    "astronomy-engine": "2.1.19",
+    "framer-motion": "^11.11.0",
+    "maplibre-gl": "6.22.0",
+    "next": "14.2.35",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.16.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.14",
+    "typescript": "^5.6.3"
+  }
+}

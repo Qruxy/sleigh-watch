@@ -1,0 +1,267 @@
+{
+  "_about": "Santa's reply bank. Each line is a sentence Santa writes back to a child. Placeholders: {name} child's first name, {wish} what they asked for (as they typed it), {deed} a kind thing they said they did, {town} their town.",
+  "openers": [
+    "Dear {name}, your letter arrived at the North Pole this morning with snowflakes still stuck to the envelope!",
+    "Dear {name}, the post-sleigh dropped your letter right on my desk. The elves peered over my shoulder to read it too!",
+    "Dear {name}, I read your letter by the fire with cocoa on my boots, and I laughed out loud. Reindeer heard me from the stable!",
+    "Dear {name}, your letter is pinned to my board right now, glowing brighter than any elf-made lamp. Thank you for writing!",
+    "Dear {name}, what a marvellous letter it was. I read it twice, then read it again to the workshop cats.",
+    "Dear {name}, your envelope reached me just as the cocoa wagon rolled through. Perfect timing, as always!",
+    "Dear {name}, the little snow owl from the North Pole brought your letter straight to my window. Clever bird!",
+    "Dear {name}, your letter smells faintly of pine and good news. That is my favourite smell of the whole year!",
+    "Dear {name}, I tucked your letter into my big red book so I could read it every night on my rounds. It made me smile.",
+    "Dear {name}, your letter is the brightest thing to arrive all season. Even brighter than the twinkling workshop lights!",
+    "Dear {name}, the elves read your letter out loud in the workshop and everybody clapped. Even the shy elf in the corner!",
+    "Dear {name}, your letter went straight onto the very top of my nice pile. That is the highest honour in the workshop!",
+    "Dear {name}, when your letter landed on my desk the reindeer all pricked up their ears. I said, 'That is a good one.'"
+  ],
+  "kindness": [
+    "When you told me you {deed}, my cheeks went rosy and Mrs. Claus said, 'That is what Christmas is all about.'",
+    "You {deed}? The elves in the Kindness Workshop stopped their tools and cheered. I cheered loudest of all!",
+    "Ho ho ho! Word travelled fast that you {deed}. Even the snow stopped to listen, I expect.",
+    "When I read that you {deed}, I laughed so hard my belly jiggled like a bowl full of jelly. Happy jiggles!",
+    "You {deed}, and nobody even made a fuss? That is what makes it extra special in my book.",
+    "When you {deed}, a warm light glowed over the whole North Pole. I checked the lamps. Nothing was wrong. That was you!",
+    "The reindeer heard you {deed} and pranced about in their stall. Dasher is still talking about it.",
+    "You {deed}! If kindness had a bell, yours would ring the loudest from here to {town} and back.",
+    "The cookies on my desk went warm when I read that you {deed}. That is the kindness effect. We measure it every year."
+  ],
+  "kindness_none": [
+    "You did not mention a kind thing, so here is an idea: help someone with one small job this week. It is smaller than a sleigh ride and just as shiny.",
+    "A tip from the workshop: try one kind thing this week, like sharing a toy or saying thank you. Tiny deeds are my favourite kind.",
+    "Here is a secret mission for you, {name}: find one person to make smile. I will be cheering you on from the North Pole.",
+    "Try one gentle thing this week, like a hug or a drawing for someone. Kindness grows like snowflakes. One turns into many!",
+    "The Kindness Workshop has an empty shelf with your name on it. Fill it by doing one small helpful thing this week!",
+    "Between now and Christmas, do one small kind thing and tell me about it. My reindeer are excellent at listening.",
+    "You could be a kindness helper this week. Hold a door, share a toy, or help set the table. Any of those make my sleigh bell tingle."
+  ],
+  "closers": [
+    "Send my warmest wishes to everyone at home, and give yourself a great big squeeze from me.",
+    "Keep your letters coming, and sleep snug tonight. The reindeer are already polishing their bells in the stable.",
+    "Now off to bed, you clever cookie! The snow will tuck you in while I check the list one more time.",
+    "Hug someone you love for me, and wave at the sky if you see a light zooming by. It might be my sleigh saying goodbye.",
+    "Sweet dreams, and may your cocoa be warm and your socks be dry. From my fire to your bed!",
+    "Take care of yourself until Christmas, and listen closely on snowy nights. You might hear a very loud ho ho ho!",
+    "Wrap up snug, and may your dreams be full of twinkling lights. I will be watching over {town} tonight.",
+    "Be kind, be brave, and be cosy. That is my whole Christmas speech, and it fits in one letter!",
+    "Goodnight, goodnight, and may your hot chocolate be extra frothy. I am off to wrangle reindeer. Bye for now!",
+    "Off I trot to the stable, with a sack full of letters and a heart full of joy. Write soon!",
+    "May your pillow be soft and your morning bright. The North Pole says goodbye in reindeer noises!"
+  ],
+  "wishes": {
+    "pets": [
+      "{wish}! The elves in the Animal Workshop wagged their own tails when they read that.",
+      "{wish}, you say? I walked past the animal shelves and asked every helper there. The idea is going on the big list to think about.",
+      "Ooh, {wish}! The stable cat stretched out a paw toward the letter and purred. High praise from her."
+    ],
+    "bike": [
+      "{wish}! The bike shed at the North Pole is full of shiny frames, but yours would need its own special spot on the list.",
+      "{wish}, you say? I checked the wheel-and-pedal shelves, and they all whirred with excitement. The elves are writing it down.",
+      "{wish}! I tried to ride a bike across the snow once and landed in a drift. The elves have written your idea down, and they are still giggling at me."
+    ],
+    "building": [
+      "{wish}! The building elves snapped their bricks together and said, 'That is a fine order.' It is going on the big list.",
+      "{wish}, wow! I have seen the tallest towers the workshop has made, and yours would be the talk of the elf canteen.",
+      "{wish}! Every brick at the North Pole is counted twice, and now your idea is on my list to think about."
+    ],
+    "dolls": [
+      "{wish}! The toy-mending elves gathered round to peek at your letter. Dolls do love a good listener.",
+      "{wish}, you say? I gave the idea a twirl on my knee and it felt just right. The elves have written it down.",
+      "{wish}! My old doll has sat by my fire for a hundred years, and she perked right up at your letter."
+    ],
+    "dinosaurs": [
+      "Dinosaurs! {wish}! Somewhere in the snow, a very old dinosaur sneezed. I think she heard you.",
+      "{wish}? The stomp test was run in the workshop: BOOM, BOOM, BOOM. Excellent choice. It is on my list to think about.",
+      "{wish}! I asked the paleontology elves, and they roared with joy. Big footprints on my nice list!"
+    ],
+    "space": [
+      "{wish}! The North Pole telescope caught a twinkling just for you. Space and Santa both know a good idea when they see one.",
+      "{wish}, out of this world! I waved at a passing comet on my way to the workshop. He waved back.",
+      "{wish}! Even the aurora overhead dimmed to listen. The idea is on my list to think about, star-bright."
+    ],
+    "art": [
+      "{wish}! The art elves hung your letter on the workshop wall between two snowflakes. That is the highest honour.",
+      "{wish}, you say? I sketched one on a napkin with cocoa. It looked like a snowman with ambition. Off it goes on the list!",
+      "{wish}! Mrs. Claus says every child is an artist, and yours is written in sparkling letters. It is on my list to think about."
+    ],
+    "books": [
+      "{wish}! The North Pole library cat purred when she heard your letter. She thinks you have excellent taste.",
+      "{wish}? I have read every book twice by firelight, and yours sounds like a fine one to add. The elves have written it down.",
+      "{wish}! Story time at the pole is my favourite hour, and now your idea is part of it. On the list to think about!"
+    ],
+    "games": [
+      "{wish}! The game-playing elves challenged me to a match last night. I lost. Worth it, just for your letter.",
+      "{wish}, you say? I rolled a dice across the desk and it landed on your idea. That never happens by accident!",
+      "{wish}! The elf game shelf rattled with excitement. I have written it on the big list to think about."
+    ],
+    "sports": [
+      "{wish}! The reindeer practised their own ball game in the snow, and Dasher is winning. Now your idea is on the list too.",
+      "{wish}? I did a warm-up lap around the workshop and the elves cheered like I had won a medal. It is on my list to think about.",
+      "{wish}! Team captain Mrs. Claus says it is a fine play. The whole workshop is cheering for your idea."
+    ],
+    "music": [
+      "{wish}! The workshop carol group rehearsed a new song about it last night. It is in the key of yay!",
+      "{wish}, you say? I hummed it while wrapping presents, and the bows tied themselves. That is music magic.",
+      "{wish}! The jingle bells on my belt went ting-a-ling just reading your letter. On the list to think about!"
+    ],
+    "science": [
+      "{wish}! The science elves bubbled and beeped all afternoon about it. One called it 'the best letter of the week.'",
+      "{wish}? I did a test-tube fizz in the workshop and it turned pink. Good signs all round. It is on my list.",
+      "{wish}! Bunsen burners, sparkly beakers, and one very curious snow owl. Your idea is on my list to think about."
+    ],
+    "animals": [
+      "{wish}! The stable animals all poked their heads over the fence to read your letter. Then they went back to chewing.",
+      "{wish}, you say? The workshop bunny hopped twice for joy. That is her biggest celebration, so you can imagine.",
+      "{wish}! I asked every animal at the pole, and the penguins waddled in a circle around your idea. On the list!"
+    ],
+    "vehicles": [
+      "{wish}! The vehicle bay went vroom with excitement. Even the sleigh pulled over to look at your letter.",
+      "{wish}, you say? I checked under every hood in the workshop. Your idea deserves its own shiny shelf. It is on the list!",
+      "{wish}! The wrench-elves tightened every bolt just in case. Your idea is on my list to think about, engine running."
+    ],
+    "clothes": [
+      "{wish}! The sewing elves held up their tape measures and said, 'Ooh, cosy!' It is on my list to think about.",
+      "{wish}, you say? I tried on a scarf of my own and looked very dashing in the mirror. Your idea is going on the list!",
+      "{wish}! The button workshop went clink-clank with excitement when I read your idea."
+    ],
+    "family": [
+      "{wish}! A wish about the people you love made the whole North Pole go soft and cosy. Family wishes are the best kind.",
+      "{wish}? I gave the idea a great big hug, the kind that makes a snowball melt. The elves have written it down.",
+      "{wish}! My favourite shelf at the North Pole is the memory shelf, and your wish belongs right on it."
+    ],
+    "other": [
+      "{wish}! The idea shelf at the North Pole creaked with joy. It is on my list to think about, all wrapped up.",
+      "{wish}, you say? I turned it over in my hands like a shiny pebble and polished it. It is going on the big list.",
+      "{wish}! The workshop bells jingled three times when I read that. That is our way of saying, 'Excellent idea.'"
+    ]
+  },
+  "feelings": {
+    "sad": [
+      "Oh, sweet one. Sit by the fire and tell me all about it. The reindeer will listen quietly, nose to ear.",
+      "Sad days happen to everyone, even at the North Pole. Wrap up in your cosiest blanket and let them pass slowly.",
+      "I sent a snow-owl to sit with you last night. It hooted softly, the way good friends do when words are not needed.",
+      "Even on a sad day, you are not alone. The reindeer, the elves and I are all sending you the warmest snuggle we have."
+    ],
+    "missing": [
+      "Love travels further than my sleigh, and it will find the person you miss tonight. I have checked the map myself.",
+      "Missing someone is a warm kind of sad. It means the love is real and it is still travelling, even across snow.",
+      "The people we miss stay right inside our hearts. Every time you think of them, that is love going for a walk.",
+      "When you miss someone, send a thought up to the stars. I catch them on my rounds and pass them along like post."
+    ],
+    "worried": [
+      "Take a deep breath with me. In through the nose, out through the mouth like sleigh bells. Better? Good. Now tell me more.",
+      "Worries are like snowflakes. Too many at once and the whole sky looks grey. One at a time, they are quite small.",
+      "I kept your worry in my pocket all night, so you did not have to. It felt lighter by morning. You can share the load.",
+      "Worried, you say? The workshop has a worry-melting cocoa recipe, and it works every time. Sip slowly and breathe."
+    ],
+    "excited": [
+      "Excited! I can hear your letters crackling with joy from here. The reindeer are prancing in the stable too!",
+      "Your excitement bounced right off the page and made the snow dance. What a wonderful thing to receive!",
+      "Hold on to that excited feeling. It is the same sparkle the workshop glows with on delivery night!",
+      "Excitement is my favourite kind of mail. I stamped your letter twice so it would keep bouncing!"
+    ],
+    "sick": [
+      "Cosy rest is the best medicine, and soup is its twin. I am sending both, invisible, straight to your bed.",
+      "Sick days call for blankets, warm drinks, and someone reading you a story. The workshop approves of all three.",
+      "Get well slow and snug. The reindeer will be extra quiet outside your window so you can rest properly.",
+      "Rest up, little one. The North Pole sends its cosiest thoughts, wrapped in wool and tied with a red bow."
+    ]
+  },
+  "questions": {
+    "cookies": [
+      "My favourite? Cinnamon swirl, always. But the real secret is the one you break in half and share. That one tastes best.",
+      "I love every cookie I am given, but a cookie you baked with someone you love is the best of all. Carrots for the reindeer, please!"
+    ],
+    "speed": [
+      "Christmas magic stretches the night like taffy. One hour up there can be a whole night down here. You never notice.",
+      "It is not speed, it is magic time! The sleigh rides on stretched starlight, so every house gets its moment. Ho ho ho!"
+    ],
+    "flying": [
+      "Reindeer fly on stardust and magic corn. The corn is the engine, and the stardust is the glitter. Do not ask the reindeer for the recipe.",
+      "They fly because they believe, and because of one very special ingredient: magic corn. The elves will not say more. Secrets!"
+    ],
+    "rudolph_nose": [
+      "Rudolph's nose glows because it is full of brave light. He shone it first on the foggiest night, and it never dimmed since.",
+      "That nose is a nightlight made of courage. Rudolph polishes it with kind thoughts, and it burns brighter every year."
+    ],
+    "elves": [
+      "Elves are tiny, busy, and wonderful at making things. They hum while they work, and the workshop sounds like a happy hive!",
+      "The elves run the whole workshop: toys, lists, cocoa, and snow-sorting. They have more ideas than snowflakes, and faster hands too."
+    ],
+    "chimney": [
+      "No chimney? No problem! I carry a magic key that only works on Christmas Eve, and only for Santa. The elves made it themselves.",
+      "Houses without chimneys get a special visit from my magic key. It turns once, there is a puff of snow, and there I am!"
+    ],
+    "age": [
+      "Age is a funny thing for Santa. I am old enough to know every good deed, and young enough to still believe in all of them.",
+      "Let us say I am every birthday at once. That way I never miss one, and the cake is always fresh!"
+    ],
+    "north_pole": [
+      "The North Pole is snow, sparkle, and the smell of gingerbread. The workshop glows like a lantern, and it hums with happy noise.",
+      "Imagine your cosiest day, then add snow to every corner of it. That is the North Pole, and the cocoa never runs out!"
+    ],
+    "mrs_claus": [
+      "Mrs. Claus runs the pole with kind hands and a merry laugh. She bakes, she sorts, and she scolds me when I sneak cookies.",
+      "Mrs. Claus is the reason the whole place works. I would be lost without her. She would say the same, probably while laughing."
+    ],
+    "favorite_reindeer": [
+      "All of them! Dasher is fast, Comet loves stars, and Cupid is the hugger. Pick a favourite and I will pick all nine.",
+      "I love them all, the way you love every snowflake. But Rudolph lights the way on foggy nights, and that is very handy!"
+    ],
+    "naughty_nice": [
+      "Everyone makes mistakes, even elves and reindeer. What matters is trying again, and that is the whole secret.",
+      "There is no list of bad doings here. Only a list of trying again, and yours is already looking very full!"
+    ],
+    "real": [
+      "The magic is real when you believe in kindness. That is the only test, and you pass it every time.",
+      "Is it real? Look at all the kindness around you and decide. Magic hides in kind deeds, and those are the easiest to find."
+    ]
+  },
+  "ps": {
+    "rudolph": [
+      "P.S. from Rudolph: my nose is extra bright tonight, so {town} can see the sleigh from blocks away!",
+      "P.S. from Rudolph: I polished my nose on a cloud. It shines like a small moon over {town}.",
+      "P.S. from Rudolph: brave is what I do, but kind is what you do. We make a fine team!"
+    ],
+    "dasher": [
+      "P.S. from Dasher: I led the team past {town} at full speed. The snow said I looked wonderful.",
+      "P.S. from Dasher: fastest hooves in the sky, and I saved a whole minute for your letter!",
+      "P.S. from Dasher: I raced a snowflake over {town}. It won. Snowflakes are quicker than they look!"
+    ],
+    "dancer": [
+      "P.S. from Dancer: I practised a twirl over {town}. The snow below spun in a perfect circle for me!",
+      "P.S. from Dancer: dance, dance, dance! That is the whole job, and I would not trade it.",
+      "P.S. from Dancer: my hooves tapped a new song last night. It was half about you, {name}."
+    ],
+    "prancer": [
+      "P.S. from Prancer: proud hop, number nine, over {town}. The dogs below barked in rhythm!",
+      "P.S. from Prancer: I hop with my head high and my bells a-jingling. Try it yourself sometime!",
+      "P.S. from Prancer: one proud hop from me to you across all the snow. Mind the landing!"
+    ],
+    "vixen": [
+      "P.S. from Vixen: I am so quiet that nobody in {town} will hear us land. Not even the cat!",
+      "P.S. from Vixen: I found a crumb of gingerbread on your letter. Clever me, I ate it before Santa saw!",
+      "P.S. from Vixen: quiet paws over {town}, and the whole street slept through it all. That is my special power."
+    ],
+    "comet": [
+      "P.S. from Comet: I love the stars, and tonight they are all shaped like your letter. Truly!",
+      "P.S. from Comet: stargazing shift last night, and every star winked at me. One was extra bright for you!",
+      "P.S. from Comet: the sky over {town} is my favourite viewing spot. I checked twice."
+    ],
+    "cupid": [
+      "P.S. from Cupid: sending a great big reindeer hug to {town}. It is the size of a sleigh, so brace yourself!",
+      "P.S. from Cupid: hugs are my job, and I take it very seriously. You are officially hugged.",
+      "P.S. from Cupid: I practise hug-leaps over the snow every morning. One is reserved for you!"
+    ],
+    "donner": [
+      "P.S. from Donner: my voice is loud as thunder, but soft as a blanket. Ask the snow over {town}!",
+      "P.S. from Donner: THUNDER VOICE, gentle heart. I rumbled a hello across your whole street last night.",
+      "P.S. from Donner: the other reindeer hide from my booming voice, but I only use it for good news!"
+    ],
+    "blitzen": [
+      "P.S. from Blitzen: lightning quick over {town}, and the hedges below all blinked in surprise!",
+      "P.S. from Blitzen: I zipped past the moon and it was still blinking when I came back. Speed record!",
+      "P.S. from Blitzen: quick hooves, quick letters, quick hug. That is the Blitzen way!"
+    ]
+  }
+}

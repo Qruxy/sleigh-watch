@@ -1,17 +1,45 @@
 'use client';
 
 /** Slim header with section links (a More menu on small screens), and a footer. */
+import { BellIcon } from './icons';
 import NextImage from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { asset } from '@/lib/asset';
 import { askGrownUp, setMode, useMode } from '@/lib/mode';
 import { ModeSwitch } from './grown-up-gate';
+import { SOUND_HINT, setSound, useSound } from '@/lib/sound';
+
+/** The bell button: sounds are off until someone turns them on here. */
+function SoundToggle() {
+  const on = useSound();
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    let t = 0;
+    const h = () => { setHint(true); window.clearTimeout(t); t = window.setTimeout(() => setHint(false), 2600); };
+    window.addEventListener(SOUND_HINT, h);
+    return () => { window.removeEventListener(SOUND_HINT, h); window.clearTimeout(t); };
+  }, []);
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={on ? 'Bells and sound effects on. Turn them off' : 'Bells and sound effects off. Turn them on'}
+      title={on ? 'Bells and sound effects: on (voices always play when you tap them)' : 'Bells and sound effects: off'}
+      onClick={() => setSound(!on)}
+      className={`press grid h-10 w-10 shrink-0 place-items-center rounded-full border text-lg ${on ? 'border-amber-300/60 bg-amber-300/15 text-amber-200' : 'border-white/15 text-slate-300 hover:bg-white/10'} ${hint && !on ? 'sound-hint' : ''}`}
+    >
+      <BellIcon off={!on} />
+    </button>
+  );
+}
 
 /** Everything else, for the More menu below the desktop width. Grown-up
  *  entries only show in grown-up mode. */
 const MORE = [
   { href: '#advent', label: 'Advent calendar', grown: false },
+  { href: '#radio', label: 'Reindeer radio', grown: false },
   { href: '#team', label: 'Meet the reindeer', grown: false },
+  { href: '#postmarks', label: 'My postmark book', grown: false },
   { href: '#tonight', label: 'Christmas Eve plan', grown: true },
   { href: '#spotter', label: 'Sleigh Spotter badge', grown: true },
   { href: '#elf-ideas', label: 'Scout elf ideas', grown: true },
@@ -40,25 +68,25 @@ export function SiteHeader() {
   }, [open]);
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#060B16]/85 backdrop-blur">
-      <div className="container flex h-14 items-center justify-between gap-3 px-4">
+      <div className="container flex h-14 min-w-0 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4">
         <a href="#top" className="flex shrink-0 items-center gap-2 whitespace-nowrap font-display text-base sm:text-lg font-bold text-white sm:text-xl">
           <NextImage src={asset('/img/icon-star.webp')} alt="" width={32} height={32} className="h-8 w-8" />
-          {/* The narrowest phones keep the star only, so the section links never clip. */}
-          <span className="sr-only min-[380px]:not-sr-only">Sleigh Watch</span>
+          {/* Phones keep the star only (the hero carries the big title), so the links and the bell always fit. */}
+          <span className="sr-only min-[480px]:not-sr-only">Sleigh Watch</span>
         </a>
-        <nav aria-label="Sections" className="flex items-center gap-0.5 text-sm font-semibold sm:gap-1">
+        <nav aria-label="Sections" className="flex min-w-0 items-center gap-0 text-sm font-semibold sm:gap-1">
           {LINKS.filter((l) => grown || !l.grown).map((l) => (
             <a
               key={l.href}
               href={l.href}
-              className={`whitespace-nowrap rounded-full px-2 py-2 sm:px-3 text-slate-200 hover:bg-white/10 hover:text-white ${l.href === '#write' ? 'text-gold' : ''} ${l.short ? '' : 'hidden lg:inline-block'}`}
+              className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-1.5 py-2 min-[400px]:px-2 sm:px-3 text-slate-200 hover:bg-white/10 hover:text-white ${l.href === '#write' ? 'text-gold' : ''} ${l.short ? '' : 'hidden lg:inline-flex'}`}
             >
               <span className="hidden sm:inline">{l.label}</span>
               <span className="sm:hidden">{l.short}</span>
             </a>
           ))}
           <div ref={menu} className="relative lg:hidden">
-            <button type="button" aria-expanded={open} aria-controls="more-menu" onClick={() => setOpen((o) => !o)} className="whitespace-nowrap rounded-full px-2 py-2 text-slate-200 sm:px-3 hover:bg-white/10 hover:text-white">
+            <button type="button" aria-expanded={open} aria-controls="more-menu" onClick={() => setOpen((o) => !o)} className="min-h-[44px] whitespace-nowrap rounded-full px-1.5 py-2 text-slate-200 min-[400px]:px-2 sm:px-3 hover:bg-white/10 hover:text-white">
               More <span aria-hidden="true">▾</span>
             </button>
             {open && (
@@ -76,6 +104,7 @@ export function SiteHeader() {
               </ul>
             )}
           </div>
+          <span className="ml-0.5 shrink-0 sm:ml-1"><SoundToggle /></span>
           <span className="ml-2 hidden lg:inline"><ModeSwitch /></span>
         </nav>
       </div>

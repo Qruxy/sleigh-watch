@@ -99,6 +99,68 @@
   filter: invert(1);
 }
 
+/* Flight personality: bank with the climb, a sparkle wake, a ripple on landing. */
+.santa-bank {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--bank, 0deg));
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.santa-wake {
+  position: absolute;
+  top: 50%;
+  right: 58%;
+  width: 70px;
+  height: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+.santa-sleigh-marker[data-west='1'] .santa-wake { right: auto; left: 58%; transform: scaleX(-1); }
+.santa-sleigh-marker[data-flying='1'] .santa-wake { opacity: 1; }
+.santa-wake i {
+  position: absolute;
+  right: 0;
+  top: -2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, #ffe08a 45%, rgba(255, 198, 26, 0) 70%);
+  box-shadow: 0 0 6px 2px rgba(255, 214, 92, 0.65);
+  animation: wake 1.4s linear infinite;
+}
+.santa-wake i:nth-child(2) { animation-delay: -0.2s; top: 4px; width: 3px; height: 3px; }
+.santa-wake i:nth-child(3) { animation-delay: -0.4s; top: -7px; }
+.santa-wake i:nth-child(4) { animation-delay: -0.6s; top: 2px; width: 4px; height: 4px; }
+.santa-wake i:nth-child(5) { animation-delay: -0.8s; top: -4px; width: 3px; height: 3px; }
+.santa-wake i:nth-child(6) { animation-delay: -1.0s; top: 6px; }
+.santa-wake i:nth-child(7) { animation-delay: -1.2s; top: -1px; width: 3px; height: 3px; }
+@keyframes wake {
+  0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+  100% { transform: translate(-70px, 10px) scale(0.2); opacity: 0; }
+}
+.santa-ripple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 224, 138, 0.9);
+  opacity: 0;
+  pointer-events: none;
+}
+.santa-sleigh-marker[data-ripple='1'] .santa-ripple { animation: ripple 1.3s ease-out 1; }
+@keyframes ripple {
+  0% { transform: scale(0.6); opacity: 0.95; }
+  100% { transform: scale(4.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .santa-wake, .santa-ripple { display: none; }
+  .santa-bank { transition: none; transform: none; }
+}
+
 @keyframes santa-hop {
   0%, 100% { transform: translateY(0) rotate(0); }
   50% { transform: translateY(-14px) rotate(-8deg); }
@@ -344,3 +406,162 @@
 @media (prefers-reduced-motion: reduce) {
   .bulb-glass, .bulb-flash .bulb-glass { animation: none; }
 }
+
+/* ---------- The living workshop (workshop-scene.tsx) ---------- */
+.workshop-scene { position: relative; overflow: hidden; }
+.workshop-scene[data-paused='1'] *, .workshop-scene[data-paused='1'] *::before, .workshop-scene[data-paused='1'] *::after { animation-play-state: paused !important; }
+.ws-aurora {
+  position: absolute; left: -20%; right: -20%;
+  background: linear-gradient(100deg, transparent 0%, rgba(120, 255, 190, 0) 30%, rgba(140, 255, 200, 0.22) 45%, rgba(120, 220, 255, 0.14) 55%, transparent 70%);
+  mix-blend-mode: screen; filter: blur(14px);
+  animation: aurora-sweep 14s ease-in-out infinite;
+  mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+}
+@keyframes aurora-sweep { 0% { transform: translateX(-30%) skewX(-8deg); opacity: 0.5; } 50% { opacity: 1; } 100% { transform: translateX(30%) skewX(-8deg); opacity: 0.5; } }
+.ws-window {
+  position: absolute; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 200, 110, 0.55), rgba(255, 170, 60, 0.18) 45%, transparent 70%);
+  mix-blend-mode: screen; animation: ws-flicker 3.6s ease-in-out infinite;
+}
+@keyframes ws-flicker { 0%, 100% { opacity: 0.55; } 18% { opacity: 0.9; } 22% { opacity: 0.6; } 47% { opacity: 1; } 52% { opacity: 0.7; } 78% { opacity: 0.95; } }
+.ws-chimney { position: absolute; width: 0; height: 0; }
+.ws-chimney i {
+  position: absolute; left: calc(var(--u) * -0.5); top: calc(var(--u) * -0.5); width: var(--u); height: var(--u); border-radius: 50%;
+  background: radial-gradient(circle, rgba(236, 240, 252, 0.8), rgba(220, 228, 245, 0) 70%);
+  filter: blur(2px); opacity: 0; animation: chimney-puff 5.2s ease-out infinite;
+}
+.ws-chimney i:nth-child(2) { animation-delay: 1.3s; }
+.ws-chimney i:nth-child(3) { animation-delay: 2.6s; }
+.ws-chimney i:nth-child(4) { animation-delay: 3.9s; }
+@keyframes chimney-puff {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  12% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(calc(var(--u) * 1.8), calc(var(--u) * -4.5)) scale(3); }
+}
+.ws-snow { position: absolute; left: 0; right: 0; bottom: 0; background-repeat: repeat; will-change: transform; }
+.ws-snow-far { background-image: radial-gradient(1px 1px at 20px 30px, rgba(255,255,255,.7) 50%, transparent 51%), radial-gradient(1px 1px at 90px 120px, rgba(255,255,255,.6) 50%, transparent 51%), radial-gradient(1px 1px at 150px 60px, rgba(255,255,255,.7) 50%, transparent 51%); background-size: 180px 180px; top: -180px; animation: ws-fall-far 9s linear infinite; opacity: .7; }
+.ws-snow-mid { background-image: radial-gradient(1.6px 1.6px at 40px 50px, #fff 50%, transparent 51%), radial-gradient(1.4px 1.4px at 170px 160px, #fff 50%, transparent 51%), radial-gradient(1.8px 1.8px at 230px 20px, rgba(255,255,255,.85) 50%, transparent 51%); background-size: 260px 260px; top: -260px; animation: ws-fall-mid 8s linear infinite; opacity: .75; }
+.ws-snow-near { background-image: radial-gradient(2.6px 2.6px at 60px 80px, rgba(255,255,255,.9) 50%, transparent 55%), radial-gradient(3px 3px at 300px 210px, rgba(255,255,255,.8) 50%, transparent 55%); background-size: 380px 380px; top: -380px; animation: ws-fall-near 6s linear infinite; filter: blur(.6px); opacity: .8; }
+@keyframes ws-fall-far { to { transform: translate3d(0, 180px, 0); } }
+@keyframes ws-fall-mid { to { transform: translate3d(0, 260px, 0); } }
+@keyframes ws-fall-near { to { transform: translate3d(0, 380px, 0); } }
+
+/* Hidden sparkles: a faint twinkle that waits to be found. */
+.ws-spot {
+  position: absolute; z-index: 1; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  background: transparent; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.ws-spot:focus-visible { outline: 3px solid #fcd34d; outline-offset: 0; }
+.ws-glint {
+  position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  background: radial-gradient(circle, #fff 0 12%, rgba(255, 236, 160, 0.9) 18%, transparent 40%),
+    linear-gradient(0deg, transparent 46%, rgba(255, 245, 200, 0.95) 50%, transparent 54%),
+    linear-gradient(90deg, transparent 46%, rgba(255, 245, 200, 0.95) 50%, transparent 54%);
+  border-radius: 50%; animation: glint 3.2s ease-in-out infinite; animation-delay: inherit; opacity: 0.6;
+}
+
+.ws-spot-found .ws-glint { animation: none; opacity: 1; transform: scale(1.1); filter: drop-shadow(0 0 8px #ffd65c) drop-shadow(0 0 16px rgba(255, 200, 80, 0.8)); }
+.ws-burst { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; box-shadow: 0 0 0 2px #ffe08a; animation: burst 0.8s ease-out 1 forwards; pointer-events: none; }
+@keyframes burst { from { transform: scale(1); opacity: 1; } to { transform: scale(9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ws-aurora, .ws-window, .ws-chimney, .ws-snow, .ws-burst { display: none; }
+  .ws-glint { animation: none; opacity: 0.8; transform: none; }
+}
+
+/* Countdown: midnight clock faces with gold rims, and the sleeps ribbon. */
+.clock-face {
+  background: radial-gradient(circle at 50% 30%, #1c2d5e, #0b1530 70%);
+  box-shadow: inset 0 0 0 2px #e8b94a, inset 0 0 0 5px rgba(11, 21, 48, 0.9), inset 0 0 0 6px rgba(232, 185, 74, 0.45), inset 0 -10px 18px rgba(0, 0, 0, 0.45), 0 12px 28px -10px rgba(0, 0, 0, 0.8);
+}
+.clock-bolt { position: absolute; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff3c4, #b8861f); }
+.sleeps-ribbon {
+  background: linear-gradient(180deg, #c81f37, #9a1328);
+  box-shadow: 0 8px 22px -8px rgba(200, 31, 55, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 0 0 2px rgba(255, 214, 92, 0.55);
+}
+
+/* North Pole Village: signposts that look like little lit houses. */
+.village-sky { position: absolute; inset: 0 0 auto 0; height: 420px; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, rgba(80, 120, 220, 0.18), transparent 60%); }
+.village-signs { background: linear-gradient(180deg, rgba(6, 11, 22, 0.96), rgba(6, 11, 22, 0.88)); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.village-track { scrollbar-width: none; }
+.village-track::-webkit-scrollbar { display: none; }
+.vhouse { background: linear-gradient(180deg, #16244a, #0e1833); color: #dbe6ff; border: 1px solid rgba(255, 255, 255, 0.1); min-height: 56px; }
+.vhouse::before { content: ''; position: absolute; left: 10px; right: 10px; top: -4px; height: 8px; border-radius: 8px;
+  background: radial-gradient(circle at 10% 100%, #fff 0 5px, transparent 6px) 0 0 / 22px 8px repeat-x, #f4f8ff; opacity: 0.85; }
+.vhouse:hover { color: #fff; border-color: rgba(255, 214, 92, 0.4); }
+.vhouse:focus-visible { outline: 3px solid #fcd34d; outline-offset: 2px; }
+.vhouse-on { background: linear-gradient(180deg, #ffcf5a, #f0a22e); color: #2a1600; border-color: #ffe39a; box-shadow: 0 0 24px -4px rgba(255, 190, 70, 0.75); }
+.vhouse-on .vhouse-icon { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
+.vhouse-flag { background: #d7263d; color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); }
+.village-next { background: linear-gradient(180deg, #16244a, #0e1833); border: 1px solid rgba(255, 214, 92, 0.35); }
+.village-next:hover { border-color: rgba(255, 214, 92, 0.7); }
+
+/* The stable room: the painted stable, stalls that light up when chosen. */
+.stable-room { background: linear-gradient(180deg, #3b1f0c, #24120a); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); }
+.stable-scroll { scroll-snap-type: x proximity; }
+.stall { overflow: hidden; background: transparent; border: 0; padding: 0; cursor: pointer; }
+.stall::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0 rgba(255, 210, 110, 0); transition: box-shadow 0.3s ease; pointer-events: none; }
+.stall-on::after { box-shadow: inset 0 0 40px 6px rgba(255, 200, 90, 0.45); }
+.stall:hover::after { box-shadow: inset 0 0 26px 2px rgba(255, 200, 90, 0.3); }
+
+/* The postmark book: a cloth-bound album page. */
+.postmark-book {
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px), linear-gradient(180deg, #4a1a2a, #2b0f1a);
+  box-shadow: inset 0 0 0 6px #5e2235, inset 0 0 0 8px rgba(232, 185, 74, 0.5), 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+/* Sound button glows once when something wanted to make a sound. */
+.sound-hint { animation: sound-hint 1.2s ease-in-out 2; }
+@keyframes sound-hint { 50% { box-shadow: 0 0 0 6px rgba(252, 211, 77, 0.45); } }
+@media (prefers-reduced-motion: reduce) { .sound-hint { animation: none; } }
+
+/* Wave at Santa: the hand waves each time. */
+.wave-hand { transform-origin: 70% 80%; animation: wave-hand 0.9s ease-in-out 1; }
+@keyframes wave-hand { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-22deg); } 40% { transform: rotate(16deg); } 60% { transform: rotate(-14deg); } 80% { transform: rotate(8deg); } }
+.ride-snow-near { filter: blur(1.4px); opacity: 0.95; }
+@media (prefers-reduced-motion: reduce) { .wave-hand { animation: none; } }
+.wax-seal {
+  background: radial-gradient(circle at 35% 30%, #e0475a, #a3122a 55%, #6e0a1b);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 -4px 8px rgba(0, 0, 0, 0.35), inset 0 3px 6px rgba(255, 255, 255, 0.25);
+  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.wax-seal::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; border: 2px solid rgba(255, 210, 210, 0.35); }
+.village-post { filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5)); transform-origin: 50% 100%; animation: post-sway 6s ease-in-out infinite; }
+@keyframes post-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@media (prefers-reduced-motion: reduce) { .village-post { animation: none; } }
+/* Hero picture buttons. */
+.hero-tile:focus-visible { outline: 3px solid #fcd34d; outline-offset: 2px; }
+.hero-tile-pic {
+  background: radial-gradient(circle at 40% 30%, #22386e, #0b1530 75%);
+  box-shadow: inset 0 0 0 2px rgba(232, 185, 74, 0.85), 0 10px 22px -8px rgba(0, 0, 0, 0.8), 0 0 22px -6px rgba(255, 214, 92, 0.5);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+.hero-tile:hover .hero-tile-pic { transform: translateY(-3px) scale(1.05); box-shadow: inset 0 0 0 2px #ffe08a, 0 14px 26px -8px rgba(0, 0, 0, 0.8), 0 0 30px -4px rgba(255, 214, 92, 0.8); }
+/* Sparkles: brighter at rest so a child spots them; a shine on request. */
+.ws-hinting .ws-spot:not(.ws-spot-found) .ws-glint { animation: glint-hint 0.65s ease-in-out 4; opacity: 1; }
+@keyframes glint-hint { 50% { transform: scale(1.9) rotate(45deg); filter: drop-shadow(0 0 10px #ffd65c); } }
+@media (prefers-reduced-motion: reduce) { .ws-hinting .ws-spot:not(.ws-spot-found) .ws-glint { animation: none; transform: scale(1.6); filter: drop-shadow(0 0 10px #ffd65c); } .hero-tile-pic { transition: none; } }
+
+.plan-sleigh > * { animation: plan-bob 3s ease-in-out infinite; }
+@keyframes plan-bob { 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .plan-sleigh > * { animation: none; } }
+/* Round 8: sparkles a child can actually spot — a gold four-point star with a soft halo. */
+.ws-glint {
+  width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 0; opacity: 0.95;
+  background: none;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  background-color: #fff3b0;
+  box-shadow: inset 0 0 6px 2px #ffc61a;
+  filter: drop-shadow(0 0 6px rgba(255, 214, 92, 0.95));
+}
+.ws-spot::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 160, 0.55), rgba(255, 214, 92, 0) 70%);
+  animation: halo 2.4s ease-in-out infinite; animation-delay: inherit;
+}
+@keyframes halo { 0%, 100% { transform: scale(0.7); opacity: 0.5; } 50% { transform: scale(1.35); opacity: 1; } }
+@keyframes glint { 0%, 60%, 100% { transform: scale(0.75) rotate(0); opacity: 0.85; } 75% { transform: scale(1.25) rotate(45deg); opacity: 1; } 88% { transform: scale(0.9) rotate(80deg); opacity: 0.9; } }
+.ws-spot-found::before { animation: none; opacity: 0.9; transform: scale(1.2); background: radial-gradient(circle, rgba(255, 214, 92, 0.85), rgba(255, 214, 92, 0) 70%); }
+@media (prefers-reduced-motion: reduce) { .ws-spot::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ws-glint { animation: none; opacity: 1; transform: none; } }

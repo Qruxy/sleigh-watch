@@ -117,11 +117,25 @@ export function TonightPlan({ name, place, region, now, live, state, onPickHome 
         </div>
       )}
 
-      {/* The night, left to right. */}
+      {/* The night, left to right: a snowy village from sunset to the sleigh's arrival. */}
       <div className="mt-8">
-        <div className="relative h-3 rounded-full bg-gradient-to-r from-[#f59e0b] via-[#5b4bb7] via-35% to-[#0a1433] shadow-inner">
+        <div className="relative h-[130px] overflow-hidden rounded-2xl border border-white/10 sm:h-[190px]" aria-hidden="true">
+          <NextImage src={asset('/img/dusk-village.webp')} alt="" fill sizes="(max-width: 768px) 100vw, 1100px" className="object-cover object-[50%_62%]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0b0d2b]/70 via-transparent to-transparent" />
+          {/* The time line runs along the snow; a glowing dot for each moment. */}
+          <span className="absolute inset-x-0 bottom-3 h-1 bg-gradient-to-r from-amber-300/90 via-indigo-200/80 to-white/70 shadow-[0_0_10px_rgba(255,236,190,0.8)]" />
+          {[sunset, bedtimes[1].at].filter((t): t is number => t != null).map((t) => (
+            <span key={t} className="absolute bottom-[7px] h-3 w-3 -translate-x-1/2 rounded-full border-2 border-white bg-amber-300" style={{ left: pct(t) }} />
+          ))}
+          {/* A CSS bob (not a script loop), so it stops by itself while this room is hidden. */}
+          <span className="plan-sleigh absolute top-[14%] -translate-x-1/2" style={{ left: pct(place.arrival) }}>
+            <NextImage src={asset('/img/sleigh-marker-160.webp')} alt="" width={96} height={70} className="h-12 w-auto drop-shadow-[0_0_14px_rgba(255,214,92,0.9)] sm:h-16" />
+          </span>
+          <span className="absolute bottom-[5px] h-4 w-4 -translate-x-1/2 rounded-full border-2 border-white bg-[#D7263D] shadow-[0_0_12px_#ff6b6b]" style={{ left: pct(place.arrival) }} />
           {showNow && (
-            <span className="absolute top-1/2 h-6 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_12px_white]" style={{ left: pct(now) }} aria-hidden="true" />
+            <span className="absolute bottom-0 top-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_12px_white]" style={{ left: pct(now) }}>
+              <span className="absolute -top-0 left-1/2 -translate-x-1/2 rounded-b-md bg-white px-1.5 text-[10px] font-bold uppercase text-[#14123a]">now</span>
+            </span>
           )}
         </div>
         <ol className="relative mt-3 h-[88px] text-center text-sm">

@@ -19,8 +19,14 @@ export interface SantaClock {
   running: boolean;
   /** 0..1 progress through a practice flight. */
   practiceProgress: number;
+  /** A practice flight is held still so a child can look around. */
+  paused: boolean;
+  /** The last practice flight flew all the way home (cleared by the next start). */
+  practiceDone: boolean;
   startPractice: () => void;
   stopPractice: () => void;
+  pausePractice: () => void;
+  resumePractice: () => void;
 }
 
 function readPinned(): { at: number; run: boolean } | null {
@@ -38,6 +44,8 @@ export function useSantaClock(): SantaClock {
   const [now, setNow] = useState(TAKEOFF - 13 * 86_400_000);
   const [ready, setReady] = useState(false);
   const [practiceStart, setPracticeStart] = useState<number | null>(null);
+  const [pausedAt, setPausedAt] = useState<number | null>(null);
+  const [practiceDone, setPracticeDone] = useState(false);
   const pinned = useRef<{ at: number; run: boolean; since: number } | null>(null);
 
   useEffect(() => {
@@ -56,12 +64,14 @@ export function useSantaClock(): SantaClock {
       if (!p) return Date.now();
       return p.run ? p.at + (Date.now() - p.since) : p.at;
     };
-    if (practiceStart !== null) {
+    if (practiceStart !== null && pausedAt !== null) {
+      // Held still: nothing ticks.
+    } else if (practiceStart !== null) {
       const tick = () => {
         const f = Math.min(1, (performance.now() - practiceStart) / (PRACTICE_SECONDS * 1000));
         setNow(TAKEOFF + (HOME - TAKEOFF) * f);
         if (f < 1) raf = requestAnimationFrame(tick);
-        else setPracticeStart(null);
+        else { setPracticeStart(null); setPracticeDone(true); }
       };
       raf = requestAnimationFrame(tick);
     } else {
@@ -73,15 +83,27 @@ export function useSantaClock(): SantaClock {
       cancelAnimationFrame(raf);
       if (timer) clearInterval(timer);
     };
-  }, [practiceStart]);
+  }, [practiceStart, pausedAt]);
 
-  const startPractice = useCallback(() => setPracticeStart(performance.now()), []);
-  const stopPractice = useCallback(() => setPracticeStart(null), []);
+  const startPractice = useCallback(() => { setPausedAt(null); setPracticeDone(false); setPracticeStart(performance.now()); }, []);
+  const stopPractice = useCallback(() => { setPausedAt(null); setPracticeStart(null); }, []);
+  const pausePractice = useCallback(() => setPausedAt((p) => p ?? performance.now()), []);
+  const resumePractice = useCallback(() => {
+    if (pausedAt === null) return;
+    // Shift the start by the time spent paused, so the flight carries on from the same spot.
+    const held = performance.now() - pausedAt;
+    setPracticeStart((s) => (s === null ? s : s + held));
+    setPausedAt(null);
+  }, [pausedAt]);
 
   return {
     now,
     ready,
     practicing: practiceStart !== null,
+    paused: practiceStart !== null && pausedAt !== null,
+    practiceDone,
+    pausePractice,
+    resumePractice,
     running: !pinned.current || pinned.current.run,
     practiceProgress: practiceStart !== null ? (now - TAKEOFF) / (HOME - TAKEOFF) : 0,
     startPractice,

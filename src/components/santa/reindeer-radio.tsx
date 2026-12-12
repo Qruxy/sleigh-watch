@@ -92,7 +92,7 @@ export function ReindeerRadio({ state, name, homeStopId, wish, reducedMotion }: 
   msgs = [...talk, ...msgs].slice(0, Math.max(4, talk.length + 2));
 
   return (
-    <section aria-labelledby="radio-title" className="radio-body flex h-full flex-col rounded-[2rem] p-4 sm:p-5">
+    <section id="radio" aria-labelledby="radio-title" className="radio-body flex h-full scroll-mt-40 flex-col rounded-[2rem] p-4 sm:p-5">
       <div className="flex items-center gap-3 rounded-2xl bg-black/25 p-3">
         <NextImage src={asset('/img/icon-radio.webp')} alt="" width={48} height={48} className="h-11 w-11" />
         <div className="min-w-0 flex-1">
@@ -109,7 +109,6 @@ export function ReindeerRadio({ state, name, homeStopId, wish, reducedMotion }: 
           {msgs.map((m) => (
             <motion.li
               key={m.key}
-              layout={!reducedMotion}
               initial={reducedMotion ? false : { opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0 }}

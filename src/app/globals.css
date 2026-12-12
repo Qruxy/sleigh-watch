@@ -64,3 +64,5 @@ html { scroll-behavior: smooth; }
 .wall-row:hover .wall-drift, .wall-row:hover .wall-drift-rev, .wall-row:focus-within .wall-drift { animation-play-state: paused; }
 @keyframes wall-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .wall-drift, .wall-drift-rev { animation: none; } }
+/* Nothing may ever push the page sideways on a phone (clip, unlike hidden, keeps sticky headers working). */
+html, body { overflow-x: clip; }

@@ -18,6 +18,7 @@ import { composeReply, type Letter, type Reply } from '@/lib/letters/compose';
 import { distanceKm, POLE } from '@/lib/santa/route';
 import { fmtInt } from '@/components/santa/format';
 import { drawReply } from './reply-image';
+import { award } from '@/lib/postmarks';
 
 const KEY = 'sleighwatch-letter-v1';
 type Scene = 'write' | 'sending' | 'reply';
@@ -87,6 +88,7 @@ export function SantaMailroom({ name, town, lat, lon, reducedMotion, onName }: P
       // Private mode: the reply still shows now, it just will not be there next visit.
     }
     window.dispatchEvent(new Event('sleighwatch-letter'));
+    window.setTimeout(() => award('letter'), BEATS.reply * (reducedMotion ? 0.35 : 1) + 1200);
     onName(final.name);
     setLetter(final);
     setScene('sending');
@@ -421,8 +423,21 @@ function ReplyLetter({ reply, letter, name, reducedMotion, onAgain }: { reply: R
           phone column would put its wax seal over the P.S. */}
       <div ref={paper} className="relative isolate overflow-hidden rounded-[28px] border-[6px] border-[#b8202f] bg-[#fdf0cf] font-hand text-[#2b1a0c] shadow-[inset_0_0_0_3px_#e2b54a,0_30px_80px_-30px_rgba(0,0,0,0.9)] sm:border-0 sm:bg-transparent sm:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]">
         <NextImage src={asset('/img/reply-paper.webp')} alt="" fill sizes="768px" className="-z-10 hidden object-cover sm:block" />
+        {/* Santa sealed it for this child: a wax seal with their initial. */}
+        {(letter.name || name).trim() && (
+          <motion.span
+            aria-label={`Sealed for ${(letter.name || name).trim()}`}
+            role="img"
+            initial={{ scale: 1.8, rotate: -30, opacity: 0 }}
+            animate={{ scale: 1, rotate: -12, opacity: 1 }}
+            transition={{ delay: 0.3, type: 'spring', stiffness: 380, damping: 14 }}
+            className="wax-seal absolute right-4 top-4 z-10 grid h-16 w-16 place-items-center rounded-full font-display text-3xl font-bold text-[#ffd9d9] sm:right-[9%] sm:top-[7%] sm:h-20 sm:w-20 sm:text-4xl"
+          >
+            {Array.from((letter.name || name).trim())[0]?.toUpperCase()}
+          </motion.span>
+        )}
         <div className="px-6 pb-8 pt-7 sm:px-[13%] sm:pb-[18%] sm:pt-[13%]">
-          <h3 tabIndex={-1} ref={(el) => el?.focus({ preventScroll: true })} className="font-display text-sm font-bold uppercase tracking-[0.2em] text-[#8b1426] outline-none">
+          <h3 tabIndex={-1} ref={(el) => el?.focus({ preventScroll: true })} className={`font-display text-sm font-bold uppercase tracking-[0.2em] text-[#8b1426] outline-none ${(letter.name || name).trim() ? 'pr-16 sm:pr-24' : ''}`}>
             From the desk of Santa Claus · North Pole
           </h3>
           <div className="mt-3 flex flex-wrap gap-2 font-sans">

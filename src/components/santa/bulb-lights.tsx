@@ -2,38 +2,15 @@
 
 /**
  * A string of old-fashioned C9 Christmas bulbs hanging in swags. They
- * twinkle on their own; a tap makes one flash and ring a bell note, so a
- * child can play the string like a xylophone.
+ * twinkle on their own; a tap makes one flash and (with sounds on) ring a
+ * bell note, so a child can play the string like a xylophone.
  */
 import { useRef } from 'react';
+import { play } from '@/lib/sound';
 
 const COLORS = ['#ff3b47', '#ffc61a', '#2fe07a', '#3fa9ff', '#ff8a1f'] as const;
 // A pentatonic scale, so any run of taps sounds like a tune.
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
-
-let ctx: AudioContext | null = null;
-function ring(freq: number) {
-  try {
-    ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    const t = ctx.currentTime;
-    const out = ctx.createGain();
-    out.gain.setValueAtTime(0.0001, t);
-    out.gain.exponentialRampToValueAtTime(0.18, t + 0.01);
-    out.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-    out.connect(ctx.destination);
-    // A bell: the note plus a quieter, slightly sharp overtone.
-    for (const [mult, level] of [[1, 1], [2.76, 0.35], [5.4, 0.12]] as const) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.value = freq * mult;
-      g.gain.value = level;
-      o.connect(g).connect(out);
-      o.start(t);
-      o.stop(t + 1.5);
-    }
-  } catch { /* no sound on this device: the bulb still flashes */ }
-}
 
 interface Props {
   /** How many swags the wire hangs in. */
@@ -75,7 +52,7 @@ export function BulbLights({ swags = 4, per = 5, sag = 26, className = '', playa
     el.classList.remove('bulb-flash');
     void el.offsetWidth; // restart the animation
     el.classList.add('bulb-flash');
-    ring(NOTES[n % NOTES.length]);
+    play('chime', NOTES[n % NOTES.length]);
   };
 
   return (

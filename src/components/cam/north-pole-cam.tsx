@@ -9,6 +9,8 @@ import NextImage from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { asset } from '@/lib/asset';
+import { award } from '@/lib/postmarks';
+import { goTo } from '@/lib/goto';
 import { CAM_SHOTS, drawTypedLetter, preloadCam, renderCam, type CamShot, type TypedLetter } from '@/lib/cam/composite';
 import { LetterScanner, readPhoto } from './letter-scanner';
 import dynamic from 'next/dynamic';
@@ -96,6 +98,7 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       setFeeds(out);
       setScene('feeds');
+      award('cam');
     } catch (err) {
       console.error('North Pole Cam failed', err);
       out.forEach((f) => URL.revokeObjectURL(f.url));
@@ -160,7 +163,7 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
               <div className="grid gap-4 md:grid-cols-2">
                 <button
                   type="button"
-                  onClick={typed ? useTyped : () => document.getElementById('write')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })}
+                  onClick={typed ? useTyped : () => goTo('write')}
                   className="press group flex items-center gap-4 rounded-2xl border border-amber-300/30 bg-gradient-to-br from-[#1b2b52] to-[#0e1a33] p-5 text-left hover:border-amber-300/70"
                 >
                   <NextImage src={asset('/img/envelope.webp')} alt="" width={96} height={96} className="h-20 w-20 shrink-0 transition-transform group-enabled:group-hover:-rotate-6 group-enabled:group-hover:scale-105" />

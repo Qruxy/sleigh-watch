@@ -41,6 +41,9 @@ export interface SantaGlobeProps {
   /** The clock runs in real time, so the sleigh can glide between ticks. */
   running: boolean;
   reducedMotion: boolean;
+  /** Bump to make Santa wave back with `waveLine` (the Wave at Santa button). */
+  waveSignal?: number;
+  waveLine?: string;
 }
 
 const emptyFC = (): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: [] });
@@ -65,12 +68,16 @@ function nightUrl(at: number): string {
   return nightCanvas.toDataURL('image/png');
 }
 
-export default function SantaGlobe({ sayings, state, now, follow, onUserMove, home, flyHomeSignal, fast, running, reducedMotion }: SantaGlobeProps) {
+export default function SantaGlobe({ sayings, state, now, follow, onUserMove, home, flyHomeSignal, fast, running, reducedMotion, waveSignal = 0, waveLine = '' }: SantaGlobeProps) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const sleighRef = useRef<maplibregl.Marker | null>(null);
   const sleighImg = useRef<HTMLDivElement | null>(null);
   const homeRef = useRef<maplibregl.Marker | null>(null);
+  const markerEl = useRef<HTMLDivElement | null>(null);
+  const bankEl = useRef<HTMLDivElement | null>(null);
+  /** Make the sleigh speak a line (tap, wave, or a hello to a new country). */
+  const sayRef = useRef<(line?: string, ms?: number) => void>(() => {});
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const lastNight = useRef(0);
@@ -216,21 +223,42 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
     el.className = 'santa-sleigh-marker';
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', 'Say hello to Santa');
+    // Sparkles streaming behind the sleigh, a ripple on each landing, and a
+    // wrapper that banks the sleigh up or down with its flight.
+    const wake = document.createElement('div');
+    wake.className = 'santa-wake';
+    wake.setAttribute('aria-hidden', 'true');
+    wake.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i><i></i>';
+    el.appendChild(wake);
+    const ripple = document.createElement('div');
+    ripple.className = 'santa-ripple';
+    ripple.setAttribute('aria-hidden', 'true');
+    el.appendChild(ripple);
+    const bank = document.createElement('div');
+    bank.className = 'santa-bank';
+    el.appendChild(bank);
     const img = document.createElement('div');
     img.className = 'santa-sleigh-img';
-    el.appendChild(img);
+    bank.appendChild(img);
+    markerEl.current = el;
+    bankEl.current = bank;
     const bubble = document.createElement('div');
     bubble.className = 'santa-bubble';
     el.appendChild(bubble);
     sleighImg.current = img;
     // Tap the sleigh: Santa answers (the fun part for a child in December).
     el.tabIndex = 0;
-    const hello = () => {
+    let hoTimer = 0;
+    const hello = (line?: string, ms = 2200) => {
       const lines = hohoLines.current;
-      bubble.textContent = lines[Math.floor(Math.random() * lines.length)];
+      bubble.textContent = line || lines[Math.floor(Math.random() * lines.length)];
+      delete el.dataset.hoho;
+      void el.offsetWidth; // restart the hop
       el.dataset.hoho = '1';
-      window.setTimeout(() => { delete el.dataset.hoho; }, 2200);
+      window.clearTimeout(hoTimer);
+      hoTimer = window.setTimeout(() => { delete el.dataset.hoho; }, ms);
     };
+    sayRef.current = hello;
     el.addEventListener('click', (ev) => { ev.stopPropagation(); hello(); });
     el.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); hello(); }
@@ -269,6 +297,11 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
 
   // Sleigh, trail, visited stops, camera.
   const visitedUpTo = useRef(-1);
+  const lastPos = useRef<{ lat: number } | null>(null);
+  const lastLanded = useRef(-1);
+  const lastRipple = useRef(0);
+  const lastCountry = useRef('');
+  const lastHello = useRef(0);
   const lastPhase = useRef<SantaState['phase'] | null>(null);
   useEffect(() => {
     const map = mapRef.current;
@@ -284,6 +317,41 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
     if (sleighImg.current) {
       sleighImg.current.dataset.west = state.westward ? '1' : '0';
       sleighImg.current.dataset.landed = state.landed ? '1' : '0';
+    }
+    const el = markerEl.current;
+    if (el) {
+      el.dataset.flying = state.phase === 'flying' && !state.landed ? '1' : '0';
+      el.dataset.west = state.westward ? '1' : '0';
+      // Bank: nose up when climbing north, down when diving south (gentle, capped).
+      const prev = lastPos.current;
+      if (state.phase === 'flying' && prev) {
+        const dy = state.lat - prev.lat;
+        const tilt = Math.max(-14, Math.min(14, -dy * (fast ? 2.5 : 40))) * (state.westward ? -1 : 1);
+        if (Math.abs(dy) > 0.0001) bankEl.current?.style.setProperty('--bank', `${tilt.toFixed(1)}deg`);
+      } else bankEl.current?.style.setProperty('--bank', '0deg');
+      lastPos.current = state.phase === 'flying' ? { lat: state.lat } : null;
+      // A soft ripple when the sleigh lands in a town (at most every 1.5 s in a practice flight).
+      if (state.landed && state.lastIndex !== lastLanded.current && !reducedMotion) {
+        lastLanded.current = state.lastIndex;
+        const t = performance.now();
+        if (t - lastRipple.current > 1500) {
+          lastRipple.current = t;
+          delete el.dataset.ripple;
+          void el.offsetWidth;
+          el.dataset.ripple = '1';
+        }
+      }
+      // A hello to each new country on the way (not more than every 7 s).
+      const stop = state.lastIndex >= 0 ? STOPS[state.lastIndex] : null;
+      const country = stop ? (stop.country.split(', ').pop() ?? stop.country) : '';
+      if (state.phase === 'flying' && country && country !== lastCountry.current) {
+        const t = performance.now();
+        if (lastCountry.current && t - lastHello.current > 7000) {
+          lastHello.current = t;
+          sayRef.current(`Merry Christmas, ${stop!.name}!`, 1800);
+        }
+        lastCountry.current = country;
+      }
     }
     // Bright tail for the last few legs, faint line for the rest of the night.
     const coords = trailCoords(state);
@@ -337,6 +405,14 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [ready, fast, reducedMotion, running]);
+
+  // Wave at Santa: he answers on the globe, and the camera finds him.
+  useEffect(() => {
+    if (!waveSignal || !ready) return;
+    sayRef.current(waveLine || 'I see you waving!', 3200);
+    // Only react to explicit waves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waveSignal, ready]);
 
   // Home pin.
   useEffect(() => {

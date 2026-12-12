@@ -5,6 +5,7 @@
  * earlier ones can be opened again, later ones stay shut (and say how many
  * sleeps to wait). Opened doors are remembered on this device only.
  */
+import { award } from '@/lib/postmarks';
 import NextImage from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -50,6 +51,7 @@ export function AdventDoors({ now, name, reducedMotion }: { now: number; name: s
     }
     setPunch(false);
     setShown(day);
+    award('advent');
     if (!opened.includes(day)) {
       const next = [...opened, day];
       setOpened(next);

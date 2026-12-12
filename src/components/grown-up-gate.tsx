@@ -5,6 +5,7 @@
  * for parents: elf set-up ideas, settings, privacy notes and money. Grown-up
  * mode opens after a sum a young child cannot do in their head.
  */
+import { goTo } from '@/lib/goto';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { askGrownUp, setMode, useMode } from '@/lib/mode';
@@ -86,7 +87,7 @@ export function GrownUpGate() {
     if (Number(value.trim()) !== sum.answer) { setWrong(true); setSum(newSum()); setValue(''); return; }
     setMode('grown');
     setOpen(false);
-    if (then?.startsWith('#')) window.setTimeout(() => document.querySelector(then)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+    if (then?.startsWith('#')) window.setTimeout(() => goTo(then), 80);
     else if (then) window.location.href = then;
   };
 

@@ -12,6 +12,7 @@ import { asset } from '@/lib/asset';
 import { CAM_SHOTS, drawTypedLetter, preloadCam, renderCam, type CamShot, type TypedLetter } from '@/lib/cam/composite';
 import { LetterScanner, readPhoto } from './letter-scanner';
 import dynamic from 'next/dynamic';
+import { GrownOnly, GrownUpLink } from '@/components/grown-up-gate';
 
 // The tape player and its GIF maker load only once there are pictures to play.
 const CamTapes = dynamic(() => import('./cam-tapes').then((m) => m.CamTapes), { ssr: false });
@@ -241,9 +242,9 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
                     </button>
                   </>
                 ) : (
-                  <a href={PAY_URL} className="press inline-flex min-h-[52px] items-center rounded-full bg-amber-300 px-6 text-lg font-bold text-[#1b1300] hover:bg-amber-200">
+                  <GrownUpLink href={PAY_URL} className="press inline-flex min-h-[52px] items-center gap-2 rounded-full bg-amber-300 px-6 text-lg font-bold text-[#1b1300] hover:bg-amber-200">
                     Get all 6 without the PREVIEW stamp
-                  </a>
+                  </GrownUpLink>
                 )}
                 <button type="button" onClick={() => { setScene('choose'); setFeeds([]); setPage(null); }} className="press min-h-[52px] rounded-full border border-white/20 px-6 font-semibold text-slate-200 hover:bg-white/5">
                   Try another letter
@@ -252,9 +253,11 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
             </motion.div>
           )}
         </AnimatePresence>
-        <p className="mt-6 text-center text-xs text-slate-400">
-          Grown-ups: the pictures are made right here in your browser. Your photo and letter are never uploaded.
-        </p>
+        <GrownOnly>
+          <p className="mt-6 text-center text-xs text-slate-400">
+            Grown-ups: the pictures are made right here in your browser. Your photo and letter are never uploaded.
+          </p>
+        </GrownOnly>
       </div>
 
       <AnimatePresence>

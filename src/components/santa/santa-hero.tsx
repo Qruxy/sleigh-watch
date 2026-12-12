@@ -9,6 +9,8 @@ import { asset } from '@/lib/asset';
 import { motion } from 'framer-motion';
 import { HOME, STOPS, TAKEOFF, type SantaState } from '@/lib/santa/route';
 import { countdownParts, possessive } from './format';
+import { BulbLights } from './bulb-lights';
+import { useMode } from '@/lib/mode';
 
 interface Props {
   now: number;
@@ -33,6 +35,7 @@ export function SantaHero({ now, ready, state, name, practicing, bedtime, reduce
   const cd = countdownParts(TAKEOFF - now);
   const where = state.lastIndex >= 0 ? STOPS[state.lastIndex] : null;
   const live = state.phase === 'flying' && !practicing;
+  const grown = useMode() === 'grown';
 
   let headline: string;
   let sub: string;
@@ -74,7 +77,9 @@ export function SantaHero({ now, ready, state, name, practicing, bedtime, reduce
         </motion.div>
       )}
 
-      <div className="container relative mx-auto px-4 pb-14 pt-12 text-center sm:pb-20 sm:pt-16 lg:pb-28">
+      <BulbLights className="absolute inset-x-0 top-0 z-10" swags={5} sag={22} />
+
+      <div className="container relative mx-auto px-4 pb-14 pt-20 text-center sm:pb-20 sm:pt-24 lg:pb-28">
         {/* Soft dark pool behind the words so they read over the painting. */}
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[85%] w-[min(100%,760px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(6,11,22,0.78)_0%,rgba(6,11,22,0.55)_45%,rgba(6,11,22,0)_72%)]" />
         <p className="font-display text-sm font-semibold tracking-wide text-amber-300">
@@ -130,7 +135,7 @@ export function SantaHero({ now, ready, state, name, practicing, bedtime, reduce
             </button>
           </div>
         </div>
-        {name && state.phase === 'preflight' && !practicing && (
+        {grown && name && state.phase === 'preflight' && !practicing && (
           <p className="mt-4 text-sm text-sky-100/80">{possessive(name)} Sleigh Spotter badge is ready below.</p>
         )}
       </div>

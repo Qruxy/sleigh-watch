@@ -4,25 +4,30 @@
 import NextImage from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { asset } from '@/lib/asset';
+import { askGrownUp, setMode, useMode } from '@/lib/mode';
+import { ModeSwitch } from './grown-up-gate';
 
-/** Everything else, for the More menu below the desktop width. */
+/** Everything else, for the More menu below the desktop width. Grown-up
+ *  entries only show in grown-up mode. */
 const MORE = [
-  { href: '#advent', label: 'Advent calendar' },
-  { href: '#tonight', label: 'Christmas Eve plan' },
-  { href: '#team', label: 'Meet the reindeer' },
-  { href: '#elf-ideas', label: 'Scout elf ideas' },
-  { href: '#grown-ups', label: 'For grown-ups' },
+  { href: '#advent', label: 'Advent calendar', grown: false },
+  { href: '#team', label: 'Meet the reindeer', grown: false },
+  { href: '#tonight', label: 'Christmas Eve plan', grown: true },
+  { href: '#spotter', label: 'Sleigh Spotter badge', grown: true },
+  { href: '#elf-ideas', label: 'Scout elf ideas', grown: true },
+  { href: '#grown-ups', label: 'Help and privacy', grown: true },
 ];
 
 const LINKS = [
-  { href: '#track', label: 'Track Santa', short: 'Track' },
-  { href: '#tonight', label: 'Tonight', short: '' },
-  { href: '#write', label: 'Write to Santa', short: 'Write' },
-  { href: '#cam', label: 'North Pole Cam', short: 'Cam' },
-  { href: '#team', label: 'Reindeer', short: '' },
+  { href: '#track', label: 'Track Santa', short: 'Track', grown: false },
+  { href: '#tonight', label: 'Tonight', short: '', grown: true },
+  { href: '#write', label: 'Write to Santa', short: 'Write', grown: false },
+  { href: '#cam', label: 'North Pole Cam', short: 'Cam', grown: false },
+  { href: '#team', label: 'Reindeer', short: '', grown: false },
 ];
 
 export function SiteHeader() {
+  const grown = useMode() === 'grown';
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -42,7 +47,7 @@ export function SiteHeader() {
           <span className="sr-only min-[380px]:not-sr-only">Sleigh Watch</span>
         </a>
         <nav aria-label="Sections" className="flex items-center gap-0.5 text-sm font-semibold sm:gap-1">
-          {LINKS.map((l) => (
+          {LINKS.filter((l) => grown || !l.grown).map((l) => (
             <a
               key={l.href}
               href={l.href}
@@ -58,14 +63,20 @@ export function SiteHeader() {
             </button>
             {open && (
               <ul id="more-menu" className="absolute right-0 top-full mt-2 w-56 overflow-hidden rounded-2xl border border-white/10 bg-[#0b1430] py-1 shadow-2xl">
-                {MORE.map((m) => (
+                {MORE.filter((m) => grown || !m.grown).map((m) => (
                   <li key={m.href}>
                     <a href={m.href} onClick={() => setOpen(false)} className="block px-4 py-3 text-base text-slate-100 hover:bg-white/10">{m.label}</a>
                   </li>
                 ))}
+                <li className="border-t border-white/10">
+                  <button type="button" onClick={() => { setOpen(false); if (grown) setMode('kid'); else askGrownUp(); }} className="block w-full px-4 py-3 text-left text-base font-semibold text-amber-200 hover:bg-white/10">
+                    {grown ? '★ Back to kid mode' : 'Grown-ups'}
+                  </button>
+                </li>
               </ul>
             )}
           </div>
+          <span className="ml-2 hidden lg:inline"><ModeSwitch /></span>
         </nav>
       </div>
     </header>
@@ -73,6 +84,7 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const grown = useMode() === 'grown';
   return (
     <footer className="border-t border-white/10 bg-[#04080f] py-10 text-center text-sm text-slate-400">
       <p className="font-display text-base text-slate-200">Sleigh Watch · Christmas Eve 2026</p>
@@ -80,7 +92,11 @@ export function SiteFooter() {
         A free family site. Nothing a child types leaves this device. Globe imagery: NASA Blue Marble via GIBS. Map data:
         OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. Towns: GeoNames (CC BY 4.0).
       </p>
-      <p className="mt-2"><a href="#grown-ups" className="underline underline-offset-4 hover:text-white">For grown-ups</a></p>
+      <p className="mt-2">
+        {grown
+          ? <a href="#grown-ups" className="underline underline-offset-4 hover:text-white">Help and privacy</a>
+          : <button type="button" onClick={() => askGrownUp('#grown-ups')} className="underline underline-offset-4 hover:text-white">For grown-ups</button>}
+      </p>
     </footer>
   );
 }

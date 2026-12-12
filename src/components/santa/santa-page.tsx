@@ -18,6 +18,8 @@ import { SpotterCard } from './spotter-card';
 import { ReindeerTeam } from './reindeer-team';
 import { TonightPlan } from './tonight-plan';
 import { GrownUps } from './grown-ups';
+import { BulbLights } from './bulb-lights';
+import { useMode } from '@/lib/mode';
 import { ScoutElfIdeas } from './scout-elf-ideas';
 import { AdventDoors } from './advent-doors';
 import { Snowfall } from './snowfall';
@@ -87,7 +89,8 @@ export function SantaPage() {
 
   // From Christmas Eve morning (local) the bedtime plan matters most; before that, the child's own things come first.
   const eveFirst = live || (clock.ready && !clock.practicing && new Date(clock.now).getMonth() === 11 && new Date(clock.now).getDate() >= 24);
-  const tonightBlock = (
+  const grown = useMode() === 'grown';
+  const tonightBlock = grown && (
       <div className="container mx-auto mt-14 px-4">
         {loaded ? (
           <TonightPlan
@@ -189,8 +192,10 @@ export function SantaPage() {
       </section>
 
       {/* In December the calendar is the daily reason to visit; on the night itself the plan comes first. */}
+      <BulbLights className="mt-6" swags={5} />
+
       {clock.ready && !live && (
-        <div className="container mx-auto mt-10 px-4">
+        <div className="container mx-auto mt-6 px-4">
           {/* Real time only: a practice flight or a test clock must not open tomorrow's doors. */}
           <AdventDoors now={clock.practicing ? Date.now() : clock.now} name={loaded ? spotter.name : ''} reducedMotion={reducedMotion} />
         </div>
@@ -198,7 +203,8 @@ export function SantaPage() {
 
       {eveFirst && tonightBlock}
 
-      <div className="container mx-auto mt-14 px-4">
+      <BulbLights className="mt-12" swags={4} playable={false} />
+      <div className="container mx-auto mt-6 px-4">
         <SantaMailroom
           name={loaded ? spotter.name : ''}
           town={place.source === 'device' ? '' : place.label}
@@ -209,20 +215,22 @@ export function SantaPage() {
         />
       </div>
 
-      <div className="container mx-auto mt-14 px-4">
+      <BulbLights className="mt-12" swags={4} playable={false} />
+      <div className="container mx-auto mt-6 px-4">
         <NorthPoleCam name={loaded ? spotter.name : ''} reducedMotion={reducedMotion} />
       </div>
 
       {!eveFirst && tonightBlock}
 
-      {process.env.NEXT_PUBLIC_WALL_URL && (
+      {grown && process.env.NEXT_PUBLIC_WALL_URL && (
         <div className="container mx-auto mt-14 px-4">
           <LetterWall name={loaded ? spotter.name : ''} home={spotter.home} firstWish={firstWish} reducedMotion={reducedMotion} />
         </div>
       )}
 
-      <div id="spotter" className="container mx-auto mt-14 grid scroll-mt-20 gap-6 px-4 lg:grid-cols-2 lg:items-start">
-        {loaded ? (
+      <BulbLights className="mt-12" swags={4} playable={false} />
+      <div id="spotter" className={`container mx-auto mt-6 grid scroll-mt-20 gap-6 px-4 ${grown ? 'lg:grid-cols-2 lg:items-start' : 'max-w-3xl'}`}>
+        {!grown ? null : loaded ? (
           <SpotterCard
             key={spotter.name ? 'set' : 'new'}
             spotter={spotter}
@@ -240,8 +248,8 @@ export function SantaPage() {
       <div className="container mx-auto mt-14 space-y-14 px-4">
         <ReindeerTeam state={clock.ready ? state : santaAt(TAKEOFF - 1)} reducedMotion={reducedMotion} />
         {/* Picked by the visitor's own date, so it waits for the browser clock (no hydration mismatch). */}
-        {clock.ready ? <ScoutElfIdeas now={clock.now} reducedMotion={reducedMotion} /> : <div className="felt min-h-[420px] rounded-3xl" />}
-        <GrownUps />
+        {grown && (clock.ready ? <ScoutElfIdeas now={clock.now} reducedMotion={reducedMotion} /> : <div className="felt min-h-[420px] rounded-3xl" />)}
+        {grown && <GrownUps />}
       </div>
     </div>
     </MotionConfig>

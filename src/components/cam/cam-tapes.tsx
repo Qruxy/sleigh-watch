@@ -1,11 +1,11 @@
 'use client';
-
 /**
  * The North Pole Cam tapes: short security-camera clips of Santa opening,
  * reading and showing the child's own letter. Plays on the page (Santa and an
  * elf can read the letter aloud along with it), and saves as a video of the
  * whole tape or a GIF of one scene. Everything is made on this device.
  */
+import { GrownUpLink } from '@/components/grown-up-gate';
 import { useEffect, useRef, useState } from 'react';
 import { CLIPS, clipLength, drawClip, prepareClip, releaseClip, type ReadyClip } from '@/lib/cam/clip';
 import { makeGif, recordTape, videoType } from '@/lib/cam/export';
@@ -208,9 +208,9 @@ export function CamTapes({ page, name, letter, preview, payUrl, reducedMotion }:
           </button>
         )}
         {preview ? (
-          <a href={payUrl} className="press inline-flex min-h-[52px] items-center rounded-full bg-amber-300 px-6 font-display text-lg font-bold text-[#1b1300] hover:bg-amber-200">
+          <GrownUpLink href={payUrl} className="press inline-flex min-h-[52px] items-center gap-2 rounded-full bg-amber-300 px-6 font-display text-lg font-bold text-[#1b1300] hover:bg-amber-200">
             Get the tape without the PREVIEW stamp
-          </a>
+          </GrownUpLink>
         ) : (
           <>
             {canVideo && (

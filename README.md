@@ -1,12 +1,12 @@
 # Sleigh Watch
 
-A free family site for Christmas Eve:
+Sleigh Watch is a free Christmas village for families. Tap the tree to light it, collect stars, open a new ornament on each of the 24 days of Advent or take a practice flight. Tap Pip the snowy owl for a hint about where to go next.
 
 - **Track Santa on a real globe.** He visits 1,386 real towns near each one's local midnight, starting from his workshop at the North Pole.
 - **Plan Christmas Eve.** Sunset, bedtime by age, the time Santa reaches your town, and a Goodnight screen.
-- **Write Santa a letter.** It flies north with an animation, and Santa writes back.
+- **Write Santa a letter.** Choose picture stickers or type your wishes. Watch Pip carry the letter north, then save Santa's reply as a picture.
 - **North Pole Cam.** Security-camera photos of Santa and the elves holding the child's real letter, made on the device.
-- **Meet Rudolph and the team.** Each reindeer comes with their favourite snack to leave out.
+- **Meet Rudolph and the team.** Find each reindeer's favourite snack. Feed all nine to earn the Stable Helper postmark.
 - **Scout elf ideas** for grown-ups.
 - **Letter Wall** (optional): first names, towns and one wish from families who choose to share, moderated.
 
@@ -21,6 +21,8 @@ npm run build        # static site in out/
 ```
 
 Pin the clock for testing: `/?t=2026-12-25T04:40:00Z` (add `&run=1` to let it tick).
+
+The `predev` and `prebuild` scripts regenerate `public/towns/index.json` from the town files and time zones in this repository. Town search fetches this file once and filters it on the device, keeping typed letters out of request URLs.
 
 ## Deploy
 

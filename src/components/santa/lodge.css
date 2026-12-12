@@ -1,0 +1,674 @@
+/*
+ * The Grown-ups Lodge and the Christmas Eve plan: a warm timber room inside the
+ * same moonlit village. Wood walls, a ceiling beam with hanging star lanterns,
+ * parchment for anything to read, brass for anything to press. Owned by piece p9
+ * (tonight-plan, spotter-card, place-picker, scout-elf-ideas, grown-ups,
+ * letter-wall, grown-up-gate). Everything moving here stops under reduced motion.
+ */
+
+/* ---------- the room: plank walls behind both grown-up places ---------- */
+/* Two classes' worth of weight: wins over the shared .place-panel night background. */
+.place-panel[data-place-panel='tonight'],
+.place-panel[data-place-panel='grown'] {
+  background-color: #1f130a;
+  background-image:
+    radial-gradient(ellipse 70% 520px at 50% 300px, rgba(255, 170, 84, 0.16), transparent 72%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.34) 0 2px, rgba(255, 214, 160, 0.05) 2px 3px, transparent 3px 128px),
+    repeating-linear-gradient(90deg, rgba(255, 222, 176, 0.02) 0 1px, transparent 1px 7px, rgba(0, 0, 0, 0.03) 7px 8px, transparent 8px 13px),
+    linear-gradient(180deg, #2f1c0f 0%, #24160b 45%, #1a0f07 100%);
+  background-attachment: local;
+}
+
+/* ---------- the ceiling beam with two star lanterns ---------- */
+.lodge-head {
+  position: relative;
+  margin-top: -24px; /* meets the painted band */
+  padding: 40px clamp(58px, 15vw, 200px) 6px;
+  text-align: center;
+}
+.lodge-beam {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 22px;
+  /* One gradient, drawn far past both sides without widening the page (ink overflow only). */
+  border-image: linear-gradient(180deg, #7a4a24 0%, #5a3519 40%, #3a2210 85%, #1c0f06 100%) fill 0 / 0 / 0 100vmax;
+}
+.lodge-beam::after {
+  content: '';
+  position: absolute;
+  inset: 22px 0 auto 0;
+  height: 18px;
+  border-image: linear-gradient(180deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0)) fill 0 / 0 / 0 100vmax;
+}
+.lodge-lantern {
+  position: absolute;
+  top: 22px;
+  width: clamp(30px, 5.4vw, 58px);
+  padding-top: clamp(10px, 2vw, 22px);
+  transform-origin: 50% 0;
+  animation: lodge-swing 7s ease-in-out infinite;
+  pointer-events: none;
+}
+.lodge-lantern::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  top: 0;
+  width: 2px;
+  height: clamp(12px, 2.2vw, 24px);
+  background: linear-gradient(#e3b04b, #8a5d1c);
+}
+.lodge-lantern::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 320%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 196, 96, 0.28), rgba(255, 170, 70, 0) 65%);
+  animation: lodge-flicker 3.2s ease-in-out infinite;
+  z-index: -1;
+}
+.lodge-lantern img { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 14px rgba(255, 196, 96, 0.7)); }
+.lodge-lantern.l { left: clamp(6px, 3vw, 48px); }
+.lodge-lantern.r { right: clamp(6px, 3vw, 48px); animation-delay: -3.5s; }
+@keyframes lodge-swing { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+@keyframes lodge-flicker { 0%, 100% { opacity: 0.85; } 40% { opacity: 1; } 70% { opacity: 0.75; } }
+
+.lodge-kicker {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f3c86a;
+}
+.lodge-h {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.55rem, 4.2vw, 2.6rem);
+  line-height: 1.08;
+  text-wrap: balance;
+  color: #fff3d6;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 0 24px rgba(255, 170, 70, 0.25);
+}
+.lodge-h2 {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.35rem, 3vw, 1.9rem);
+  line-height: 1.1;
+  color: #fff3d6;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+}
+.lodge-sub { margin-top: 6px; font-size: 1.05rem; line-height: 1.45; color: #f1dfbd; }
+.lodge-sub b { color: #fff; }
+
+/* ---------- pressable things: brass knobs and wooden buttons ---------- */
+.lodge-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 52px;
+  padding: 6px 18px 6px 8px;
+  border-radius: 9999px;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.1;
+  color: #2a1606;
+  background: linear-gradient(180deg, #ffe7a8 0%, #f1c463 48%, #d29a35 100%);
+  border: 2px solid #9a6a1f;
+  box-shadow: 0 5px 0 #6e4710, 0 10px 18px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.lodge-btn:hover { filter: brightness(1.06); }
+.lodge-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #6e4710, 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.65); }
+.lodge-btn:disabled { opacity: 0.6; }
+.lodge-btn img { width: 38px; height: 38px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
+.lodge-btn.wood {
+  color: #fff1d2;
+  background: linear-gradient(180deg, #8a5a2e 0%, #6a4020 50%, #4b2c14 100%);
+  border-color: #2e1a0b;
+  box-shadow: 0 5px 0 #241307, 0 10px 18px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 226, 180, 0.28);
+}
+.lodge-btn.wood:active:not(:disabled) { box-shadow: 0 1px 0 #241307, 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 226, 180, 0.28); }
+.lodge-btn.red {
+  color: #fff;
+  background: linear-gradient(180deg, #e0425a 0%, #b3122b 55%, #8c0c20 100%);
+  border-color: #5e0613;
+  box-shadow: 0 5px 0 #5e0613, 0 10px 18px rgba(0, 0, 0, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+.lodge-btn.red:active:not(:disabled) { box-shadow: 0 1px 0 #5e0613, 0 4px 10px rgba(0, 0, 0, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.35); }
+.lodge-btn.plain { padding-left: 18px; }
+.lodge-btn.small { min-height: 48px; font-size: 0.95rem; }
+
+/* Every control here shows where the keyboard is. */
+.lodge-focus:focus-visible,
+.lodge-btn:focus-visible,
+.lodge-tab:focus-visible,
+.lodge-pin:focus-visible,
+.lodge-job:focus-visible,
+.lodge-book > summary:focus-visible,
+.lodge-sign:focus-visible,
+.lodge-link:focus-visible {
+  outline: 3px solid #ffd76a;
+  outline-offset: 3px;
+}
+
+/* ---------- parchment ---------- */
+.lodge-paper {
+  position: relative;
+  color: #3a1d0b;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(255, 255, 255, 0.55), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(160, 104, 40, 0.18), transparent 60%),
+    linear-gradient(180deg, #fdf3dc, #f3e0b6);
+  border-radius: 6px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 14px 28px rgba(0, 0, 0, 0.45), 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.lodge-paper .soft { color: #6b4526; }
+.lodge-pinhead {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8a8a, #c8102e 55%, #7c0718);
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.45);
+}
+.lodge-link { color: #8c0c20; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; border-radius: 4px; }
+.lodge-input {
+  min-height: 52px;
+  width: 100%;
+  border-radius: 12px;
+  border: 2px solid #c9a46a;
+  background: #fffaf0;
+  padding: 0 16px;
+  font-size: 1.1rem;
+  color: #2a1606;
+  box-shadow: inset 0 2px 4px rgba(120, 80, 30, 0.18);
+}
+.lodge-input::placeholder { color: #9b7d5a; }
+.lodge-input:focus { outline: none; border-color: #b3122b; box-shadow: 0 0 0 3px rgba(255, 215, 106, 0.9); }
+
+/* ---------- Christmas Eve plan ---------- */
+.lodge-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; margin-top: 18px; }
+.lodge-moon { padding-right: 22px; background: linear-gradient(180deg, #e9ecff 0%, #b9c1f5 50%, #8b93d8 100%); border-color: #4b4f9a; color: #15123a; box-shadow: 0 5px 0 #33366f, 0 10px 22px rgba(60, 70, 180, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.7); }
+.lodge-moon:active:not(:disabled) { box-shadow: 0 1px 0 #33366f, 0 4px 10px rgba(60, 70, 180, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.7); }
+
+/* The dusk village seen through the lodge window, with the evening on its snow. */
+.lodge-window {
+  position: relative;
+  margin-top: 26px;
+  padding: clamp(8px, 1.4vw, 14px);
+  border-radius: 14px 14px 8px 8px;
+  background: linear-gradient(180deg, #8a5a2e, #5a3519 60%, #3d2311);
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.55), inset 0 2px 0 rgba(255, 226, 180, 0.3), inset 0 -3px 0 rgba(0, 0, 0, 0.4);
+}
+.lodge-window::after { /* the sill */
+  content: '';
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  bottom: -14px;
+  height: 16px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #9b6a3a, #5a3519);
+  box-shadow: 0 8px 14px rgba(0, 0, 0, 0.5);
+}
+.lodge-glass {
+  position: relative;
+  height: clamp(150px, 26vw, 250px);
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.5), inset 0 0 40px rgba(0, 0, 0, 0.35);
+}
+.lodge-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  height: 4px;
+  background: linear-gradient(90deg, #ffcf6a, #c7cdfa 55%, #ffffff);
+  box-shadow: 0 0 10px rgba(255, 236, 190, 0.85);
+}
+.lodge-dot {
+  position: absolute;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 12px rgba(255, 236, 190, 0.9), 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.lodge-dot.sun { background: radial-gradient(circle at 40% 35%, #fff4c0, #ffc23d 60%, #f08a16); }
+.lodge-dot.bed { background: radial-gradient(circle at 40% 35%, #34307a, #16123f); }
+.lodge-dot.bed img { width: 22px; height: 22px; }
+.lodge-dot.land { width: 22px; height: 22px; bottom: 8px; background: #d7263d; box-shadow: 0 0 14px #ff6b6b; }
+/* The 'now' line stops above the track, so it never runs over the sunset, bedtime or sleigh dots
+   (they sit on the track); a small arrow at its foot points at the moment on the track. */
+.lodge-dot { z-index: 2; }
+.lodge-now { position: absolute; z-index: 1; top: 0; bottom: 46px; width: 2px; transform: translateX(-50%); background: #fff; box-shadow: 0 0 12px #fff; pointer-events: none; }
+.lodge-now::after { content: ''; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); border: 6px solid transparent; border-bottom: 0; border-top: 8px solid #fff; filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9)); }
+.lodge-now span { position: absolute; top: 0; left: 50%; transform: translateX(-50%); border-radius: 0 0 6px 6px; background: #fff; padding: 1px 6px; font-size: 11px; font-weight: 800; color: #14123a; }
+.plan-bob { animation: lodge-bob 3s ease-in-out infinite; }
+@keyframes lodge-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* Three brass plaques under the window: what happens when. */
+.lodge-plaques { max-width: 920px; margin-inline: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2vw, 22px); margin-top: 30px; }
+.lodge-plaque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px 12px;
+  border-radius: 12px;
+  text-align: center;
+  color: #2a1606;
+  background: linear-gradient(180deg, #ffe7a8, #e9b858 55%, #c88c2c);
+  border: 2px solid #8a5d1c;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+.lodge-plaque .ic { display: grid; place-items: center; height: 40px; }
+.lodge-plaque .ic img { height: 40px; width: auto; }
+.lodge-plaque .t { font-size: 0.95rem; font-weight: 800; }
+.lodge-plaque .v { font-family: var(--font-display), system-ui, sans-serif; font-weight: 700; font-size: clamp(1.1rem, 2.6vw, 1.6rem); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.lodge-plaque .s { font-size: 0.8rem; font-weight: 700; color: #6b4210; }
+.lodge-sun { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff4c0, #ffc23d 60%, #f08a16); box-shadow: 0 0 14px rgba(255, 180, 40, 0.8); }
+
+/* The plan room: the evening's times on the first screen. Phone: window, plaques,
+   Right now, bedtimes in one column. Wide: the window and plaques beside a
+   Right now card and the bedtime tags. */
+.lodge-head.compact { padding-top: 30px; }
+.lodge-head.compact .lodge-sub { margin-top: 2px; }
+.lodge-actions.plan { margin-top: 12px; gap: 10px 12px; }
+.lodge-actions.plan .lodge-btn img { width: 32px; height: 32px; }
+.lodge-plan-grid { display: grid; gap: 22px 28px; margin-top: 18px; align-items: start; }
+.lodge-plan-main .lodge-window { margin-top: 0; }
+.lodge-plan-main .lodge-glass { height: clamp(132px, 34vw, 210px); }
+.lodge-plan-main .lodge-plaques { position: relative; z-index: 1; margin-top: -10px; padding-inline: clamp(4px, 2vw, 18px); }
+.lodge-plaque.land { background: linear-gradient(180deg, #ffd3cf, #e8888a 55%, #b8323f); border-color: #6e0f1c; }
+.lodge-plaque.land .s { color: #4a0710; }
+.lodge-plan-side { display: grid; gap: 22px; }
+.lodge-bed .lodge-twine { margin-top: 6px; }
+@media (min-width: 1024px) {
+  .lodge-head.compact { padding-top: 20px; }
+  .lodge-head.compact .lodge-kicker { display: none; }
+  .lodge-head.compact .lodge-h { font-size: clamp(1.8rem, 2.6vw, 2.3rem); }
+  .lodge-plan-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); margin-top: 16px; }
+  .lodge-now-card li { padding-top: 2px; padding-bottom: 2px; }
+  .lodge-bed .lodge-twine { padding-top: 18px; }
+  .lodge-plan-main .lodge-glass { height: clamp(170px, 15vw, 230px); }
+  .lodge-plan-side { gap: 14px; }
+  .lodge-now-card { padding-top: 22px; }
+  .lodge-now-card .lodge-pinhead { top: 6px; }
+  .lodge-bed .lodge-tag { padding: 18px 6px 8px; }
+}
+@media (min-width: 700px) and (max-height: 520px) {
+  .lodge-head.compact .lodge-kicker { display: none; }
+  .lodge-head.compact { padding-top: 18px; }
+  .lodge-plan-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .lodge-actions.plan { flex-wrap: nowrap; gap: 8px; }
+  .lodge-actions.plan .lodge-btn { padding: 4px 14px 4px 6px; font-size: 0.95rem; gap: 6px; }
+}
+@media (max-width: 380px) {
+  .lodge-actions.plan .lodge-btn { padding-left: 8px; padding-right: 14px; font-size: 0.9rem; gap: 6px; }
+  .lodge-actions.plan .lodge-btn img { width: 28px; height: 28px; }
+  .lodge-plaque { padding: 6px 2px 8px; }
+  .lodge-plaque .t { font-size: 0.78rem; white-space: nowrap; }
+  .lodge-plaque .ic, .lodge-plaque .ic img { height: 28px; }
+  .lodge-plaque .lodge-sun { width: 24px; height: 24px; }
+  .lodge-plan-main .lodge-glass { height: 118px; }
+  .lodge-head.compact { padding-top: 24px; }
+}
+
+/* Bedtime tags hang from a twine line, one per age. */
+.lodge-twine { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2vw, 18px); padding-top: 22px; margin-top: 14px; }
+.lodge-twine::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: 8px;
+  height: 3px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #d9b98a 0 5px, #a8865a 5px 9px);
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.35);
+}
+.lodge-tag {
+  position: relative;
+  padding: 22px 6px 12px;
+  text-align: center;
+  border-radius: 10px 10px 8px 8px;
+  transform-origin: 50% -14px;
+}
+.lodge-tag::before { /* the string */
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  top: -14px;
+  width: 2px;
+  height: 20px;
+  background: #c9a46a;
+}
+.lodge-tag::after { /* the hole */
+  content: '';
+  position: absolute;
+  left: calc(50% - 5px);
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #3a2210;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.lodge-tag:nth-child(1) { transform: rotate(-2deg); }
+.lodge-tag:nth-child(3) { transform: rotate(2deg); }
+.lodge-tag .n { font-size: 0.95rem; font-weight: 800; color: #8c0c20; }
+.lodge-tag .v { margin-top: 2px; font-family: var(--font-display), system-ui, sans-serif; font-weight: 700; font-size: clamp(1.25rem, 3vw, 1.75rem); font-variant-numeric: tabular-nums; line-height: 1.1; white-space: nowrap; }
+.lodge-tag .a { margin-top: 2px; font-size: 0.85rem; color: #6b4526; }
+
+/* ---------- Goodnight (the calm screen) ---------- */
+.lodge-gn-village {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 46vh;
+  background-size: cover;
+  background-position: center 70%;
+  opacity: 0.34;
+  filter: saturate(0.7) brightness(0.55);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 45%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 45%);
+  pointer-events: none;
+}
+.lodge-gn-moon { position: absolute; right: 9%; top: 9%; width: clamp(64px, 10vw, 110px); opacity: 0.75; filter: drop-shadow(0 0 24px rgba(200, 210, 255, 0.35)); }
+/* Short landscape screens (a phone on its side): everything fits in one screen, so the dialog never has to
+   scroll (the focused Back button would scroll it, cutting Rudolph at the top and lifting the village off
+   the bottom edge). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .lodge-gn { padding-top: 12px; padding-bottom: 12px; }
+  .lodge-gn .lodge-gn-deer-img { width: min(112px, 28vh); height: min(112px, 28vh); }
+  .lodge-gn .lodge-gn-title { margin-top: 4px; font-size: 1.6rem; line-height: 1.15; }
+  .lodge-gn .lodge-gn-words { margin-top: 4px; font-size: 1rem; line-height: 1.45; max-width: 36rem; }
+  .lodge-gn .lodge-gn-back { margin-top: 14px; min-height: 48px; }
+}
+
+/* ---------- Spotter: a framed badge and a chalkboard of jobs ---------- */
+.lodge-frame {
+  position: relative;
+  padding: clamp(10px, 1.6vw, 16px);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #9b6a3a 0%, #6a4020 35%, #4a2b14 70%, #6a4020 100%);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55), inset 0 2px 0 rgba(255, 226, 180, 0.3), inset 0 -3px 0 rgba(0, 0, 0, 0.45);
+}
+.lodge-frame.gold { background: linear-gradient(135deg, #ffe7a8 0%, #d29a35 30%, #8a5d1c 60%, #e3b04b 100%); }
+.lodge-rosette {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(92px, 16vw, 128px);
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, #e3b04b 0 10deg, #b8862b 10deg 20deg);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4), inset 0 0 0 6px rgba(255, 240, 200, 0.35);
+}
+.lodge-medal { position: relative; display: inline-grid; flex: none; margin-bottom: 22px; }
+.lodge-medal .tails { /* ribbon tails, drawn behind the rosette */
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  top: 58%;
+  height: 58%;
+  background: linear-gradient(90deg, #b3122b 0 46%, transparent 46% 54%, #1f6b3a 54%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 77% 84%, 54% 100%, 46% 100%, 23% 84%, 0 100%);
+}
+.lodge-rosette .face { display: grid; place-items: center; width: 74%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff8e6, #f3dfb0 65%, #d9b36a); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25); }
+.lodge-rosette img { width: 66%; height: auto; }
+.lodge-minted { animation: lodge-mint 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes lodge-mint { 0% { transform: scale(0.4) rotate(-30deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.lodge-shine { position: absolute; inset: 0; border-radius: 6px; pointer-events: none; overflow: hidden; }
+.lodge-shine::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  width: 30%;
+  left: -40%;
+  transform: skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: lodge-shine 1.4s ease-out 0.25s both;
+}
+@keyframes lodge-shine { to { left: 130%; } }
+
+.lodge-chalk {
+  position: relative;
+  padding: clamp(16px, 3vw, 26px);
+  border-radius: 6px;
+  color: #f4f1e6;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.06), transparent 60%),
+    radial-gradient(ellipse at 80% 90%, rgba(255, 255, 255, 0.04), transparent 50%),
+    linear-gradient(180deg, #24402f, #1a3123);
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.45);
+}
+.lodge-chalk .hand { font-family: var(--font-hand), cursive; }
+.lodge-job {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 64px;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  text-align: left;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  color: #f4f1e6;
+  transition: background-color 0.2s ease;
+}
+.lodge-job:hover { background: rgba(255, 255, 255, 0.06); }
+.lodge-job .ic { width: 44px; height: 44px; object-fit: contain; flex: none; }
+.lodge-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 10px;
+  border: 3px dashed rgba(244, 241, 230, 0.75);
+}
+.lodge-box svg { width: 40px; height: 40px; }
+.lodge-stamp { animation: lodge-stamp 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes lodge-stamp { 0% { transform: scale(2.2) rotate(-40deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+.lodge-burst { position: absolute; inset: -14px; pointer-events: none; }
+.lodge-burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: #ffd76a;
+  box-shadow: 0 0 8px #ffd76a;
+  animation: lodge-spark 0.7s ease-out both;
+}
+@keyframes lodge-spark { 0% { transform: rotate(var(--a)) translateY(0) scale(1); opacity: 1; } 100% { transform: rotate(var(--a)) translateY(-34px) scale(0.3); opacity: 0; } }
+.lodge-done-banner { display: flex; align-items: center; gap: 12px; }
+.lodge-done-banner img { width: 76px; height: 76px; object-fit: contain; flex: none; }
+.lodge-nose { position: relative; }
+.lodge-nose::after { content: ''; position: absolute; right: 12%; top: 40%; width: 26%; aspect-ratio: 1; border-radius: 50%; background: rgba(255, 60, 60, 0.55); filter: blur(8px); animation: lodge-flicker 1.6s ease-in-out infinite; }
+
+/* ---------- Scout elf ideas: a cork noticeboard ---------- */
+.lodge-cork {
+  position: relative;
+  padding: clamp(16px, 3.4vw, 34px);
+  border-radius: 6px;
+  background-color: #a8743f;
+  background-image:
+    radial-gradient(rgba(70, 36, 10, 0.35) 1px, transparent 1.6px),
+    radial-gradient(rgba(255, 220, 170, 0.22) 1px, transparent 1.6px),
+    radial-gradient(rgba(70, 36, 10, 0.25) 1.4px, transparent 2px),
+    linear-gradient(180deg, #b07c46, #9a6838);
+  background-size: 7px 7px, 11px 11px, 17px 17px, auto;
+  background-position: 0 0, 3px 5px, 8px 2px, 0 0;
+  box-shadow: inset 0 0 40px rgba(60, 30, 8, 0.55);
+}
+.lodge-banner { display: inline-block; max-width: 100%; padding: 16px 22px 14px; transform: rotate(-0.6deg); }
+.lodge-note > .lodge-pinhead { left: 34px; }
+.lodge-note { padding: 26px clamp(16px, 3vw, 30px) clamp(18px, 3vw, 28px); transform: rotate(-0.5deg); }
+.lodge-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #3a1d0b;
+  background: linear-gradient(180deg, #fdf3dc, #ecd6a8);
+  box-shadow: 0 4px 0 #8a5d2a, 0 8px 12px rgba(0, 0, 0, 0.3);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.lodge-tab:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a5d2a, 0 4px 8px rgba(0, 0, 0, 0.3); }
+.lodge-tab[aria-pressed='true'] { color: #fff; background: linear-gradient(180deg, #d63a52, #9c0f25); box-shadow: 0 4px 0 #5e0613, 0 8px 12px rgba(0, 0, 0, 0.3); }
+.lodge-pin {
+  position: relative;
+  display: flex;
+  height: 100%;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 26px 10px 12px;
+  text-align: center;
+  color: #3a1d0b;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+li:nth-child(odd) > .lodge-pin { transform: rotate(-1.2deg); }
+li:nth-child(even) > .lodge-pin { transform: rotate(1deg); }
+.lodge-pin:hover { transform: rotate(0) translateY(-3px); }
+.lodge-pin[aria-current='true'] { box-shadow: 0 0 0 4px #ffd76a, 0 14px 28px rgba(0, 0, 0, 0.45); }
+.lodge-pin img { width: 84px; height: 84px; object-fit: contain; }
+.lodge-check { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #1f6b3a; color: #fff; font-weight: 800; font-size: 0.9rem; }
+.lodge-rubber {
+  position: absolute;
+  right: -46px;
+  top: -30px;
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 3px double #1f6b3a;
+  color: #1f6b3a;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1;
+  text-align: center;
+  transform: rotate(-14deg);
+  background: rgba(253, 243, 220, 0.88);
+  pointer-events: none;
+}
+.lodge-rubber.lodge-stamp { animation-name: lodge-rubber; }
+@keyframes lodge-rubber { 0% { transform: scale(2) rotate(-40deg); opacity: 0; } 100% { transform: rotate(-14deg); opacity: 1; } }
+
+/* ---------- Lodge signs (where things are) ---------- */
+.lodge-signs { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 14px; margin-top: 18px; }
+.lodge-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 18px 6px 8px;
+  border-radius: 8px 22px 22px 8px;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #fff1d2;
+  background: linear-gradient(180deg, #8a5a2e, #5a3519);
+  border: 2px solid #2e1a0b;
+  box-shadow: 0 5px 0 #241307, 0 10px 16px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 226, 180, 0.28);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.lodge-sign:active { transform: translateY(4px); box-shadow: 0 1px 0 #241307, 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 226, 180, 0.28); }
+.lodge-sign img { width: 40px; height: 40px; object-fit: contain; }
+@media (max-width: 520px) {
+  .lodge-signs { gap: 10px; }
+  .lodge-sign { min-height: 52px; gap: 6px; padding: 4px 12px 4px 6px; font-size: 0.95rem; }
+  .lodge-sign img { width: 32px; height: 32px; }
+}
+
+/* ---------- Help shelf: books that open into pages ---------- */
+.lodge-book { border-radius: 8px; overflow: hidden; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45); }
+.lodge-book > summary {
+  display: flex;
+  min-height: 64px;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 18px 8px 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: #fff3d6;
+  background: linear-gradient(180deg, var(--bk, #7a1d2a), color-mix(in srgb, var(--bk, #7a1d2a) 70%, black));
+}
+.lodge-book > summary::-webkit-details-marker { display: none; }
+.lodge-book > summary::before { /* the spine bands */
+  content: '';
+  align-self: stretch;
+  width: 22px;
+  flex: none;
+  background: repeating-linear-gradient(180deg, transparent 0 10px, #e3b04b 10px 13px, transparent 13px 18px);
+  border-right: 2px solid rgba(0, 0, 0, 0.35);
+}
+.lodge-book > summary img { width: 40px; height: 40px; object-fit: contain; flex: none; }
+.lodge-book > summary .plus { margin-left: auto; font-size: 1.5rem; transition: transform 0.2s ease; }
+.lodge-book[open] > summary .plus { transform: rotate(45deg); }
+.lodge-book .page { padding: 16px 20px 20px; font-size: 1.05rem; line-height: 1.6; color: #3a1d0b; background: linear-gradient(180deg, #fdf3dc, #f3e0b6); }
+
+/* ---------- the grown-up door (gate) ---------- */
+.lodge-door {
+  position: relative;
+  padding: 26px 24px 22px;
+  border-radius: 22px 22px 14px 14px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0 2px, transparent 2px 64px),
+    linear-gradient(180deg, #7a4a24, #4a2b14);
+  border: 3px solid #2a170b;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 226, 180, 0.3);
+}
+.lodge-lock {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto;
+  border-radius: 50%;
+  color: #3a2208;
+  background: radial-gradient(circle at 35% 30%, #fff1c4, #e3b04b 55%, #a8741e);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lodge-lantern, .lodge-lantern::after, .plan-bob, .lodge-nose::after { animation: none; }
+  .lodge-minted, .lodge-stamp, .lodge-rubber.lodge-stamp { animation: lodge-fade 0.3s ease-out both; }
+  .lodge-shine::after, .lodge-burst { display: none; }
+  .lodge-pin, .lodge-pin:hover { transition: none; }
+}
+@keyframes lodge-fade { from { opacity: 0; } to { opacity: 1; } }

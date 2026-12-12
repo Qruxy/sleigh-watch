@@ -5,8 +5,9 @@
   "description": "Follow Santa's sleigh on Christmas Eve, write him a letter and get a reply. A free family site; nothing a child types leaves their device.",
   "scripts": {
     "copy-worker": "node -e \"require('fs').copyFileSync('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs','public/maplibre-gl-worker.mjs')\"",
-    "predev": "npm run copy-worker",
-    "prebuild": "npm run copy-worker",
+    "build-towns": "node scripts/build-town-index.mjs",
+    "predev": "npm run copy-worker && npm run build-towns",
+    "prebuild": "npm run copy-worker && npm run build-towns",
     "dev": "next dev -p 4430",
     "build": "next build",
     "typecheck": "tsc --noEmit",

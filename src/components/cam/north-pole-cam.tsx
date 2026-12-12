@@ -4,6 +4,11 @@
  * North Pole Cam: "security camera" photos of Santa and the elves holding
  * the child's own letter. The letter is the one written on this site or a
  * photo of a handwritten one; every picture is made on this device.
+ *
+ * The Camera Room: a cosy elf security room. A wall of little monitors waits
+ * for a letter; two big picture buttons on the wooden desk (my letter / a
+ * photo of a letter). Pressing one switches the six monitors on one by one,
+ * then the tapes play on the big set and the six pictures fill the wall.
  */
 import NextImage from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -20,6 +25,8 @@ import { GrownOnly, GrownUpLink } from '@/components/grown-up-gate';
 const CamTapes = dynamic(() => import('./cam-tapes').then((m) => m.CamTapes), { ssr: false });
 import type { Letter } from '@/lib/letters/compose';
 import { useDialogFocus } from '@/components/use-dialog';
+import { play } from '@/lib/sound';
+import './north-pole-cam.css';
 
 const LETTER_KEY = 'sleighwatch-letter-v1';
 const UNLOCK_KEY = 'sleighwatch-cam-unlocked';
@@ -81,6 +88,7 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
     setSpoken(words);
     setError('');
     setOnline(0);
+    play('whoosh');
     section.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
     const started = performance.now();
     const out: Feed[] = [];
@@ -98,6 +106,7 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       setFeeds(out);
       setScene('feeds');
+      play('chime', 1046);
       award('cam');
     } catch (err) {
       console.error('North Pole Cam failed', err);
@@ -141,115 +150,120 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
     } else list.forEach(download);
   };
 
-  return (
-    <section ref={section} id="cam" aria-labelledby="cam-title" className="scroll-mt-20 overflow-hidden rounded-3xl border border-emerald-300/15 bg-[#07101f]">
-      <div className="flex flex-wrap items-center gap-4 border-b border-white/10 bg-gradient-to-r from-[#0d1a2f] to-[#07101f] px-5 py-5 sm:px-8">
-        <NextImage src={asset('/img/icon-camera.webp')} alt="" width={72} height={72} className="h-14 w-14 sm:h-16 sm:w-16" />
-        <div className="min-w-0 flex-1">
-          <h2 id="cam-title" className="font-display text-2xl font-bold text-white sm:text-3xl">North Pole Cam</h2>
-          <p className="text-base text-slate-300">The elves keep cameras all over the workshop. Send a letter, then catch Santa reading it.</p>
-        </div>
-        <p className="hidden items-center gap-2 rounded-full border border-red-400/30 bg-red-500/10 px-3 py-1.5 font-mono text-xs font-bold tracking-widest text-red-300 sm:flex">
-          <span aria-hidden="true" className="cam-rec h-2.5 w-2.5 rounded-full bg-red-500" /> 6 CAMERAS
-        </p>
-      </div>
+  // The badge counts the monitors actually on the wall in this scene (none while a photo is being lined up).
+  const camCount = scene === 'feeds' ? feeds.length : scene === 'connecting' ? CAM_SHOTS.length : scene === 'choose' ? PREVIEW_IDS.length : 0;
 
-      <div className="p-5 sm:p-8">
+  return (
+    <section ref={section} id="cam" aria-labelledby="cam-title" className={`npc ${reducedMotion ? 'npc-calm' : ''}`} data-scene={scene}>
+      {/* The security room wall: the camera, the room's name and the wall of monitors. */}
+      <div className="npc-wall">
+        <div className="npc-head">
+          <span className="npc-camera" aria-hidden="true">
+            <img src={asset('/img/v7/enamel-camera.webp')} alt="" width={200} height={175} />
+            <span className="npc-camera-led" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 id="cam-title" className="npc-title">North Pole Cam</h3>
+            <p className="npc-sub">Send a letter, then catch Santa reading it.</p>
+          </div>
+          {camCount > 0 && <p className="npc-count"><span aria-hidden="true" className="cam-rec npc-count-dot" /> {camCount} {camCount === 1 ? 'camera' : 'cameras'}</p>}
+        </div>
+
         {/* Outside the scenes, so "choose another photo" works from any of them. */}
         <input ref={file} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
         <AnimatePresence mode="wait" initial={false}>
           {scene === 'choose' && (
-            <motion.div key="choose" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-              <div className="grid gap-4 md:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={typed ? useTyped : () => goTo('write')}
-                  className="press group flex items-center gap-4 rounded-2xl border border-amber-300/30 bg-gradient-to-br from-[#1b2b52] to-[#0e1a33] p-5 text-left hover:border-amber-300/70"
-                >
-                  <NextImage src={asset('/img/envelope.webp')} alt="" width={96} height={96} className="h-20 w-20 shrink-0 transition-transform group-enabled:group-hover:-rotate-6 group-enabled:group-hover:scale-105" />
-                  <span>
-                    <span className="block font-display text-xl font-bold text-white">{typed ? `Use ${typed.name ? `${typed.name}’s` : 'my'} letter` : 'Write your letter first'}</span>
-                    <span className="mt-1 block text-sm text-slate-300">
-                      {typed ? 'The one you sent to Santa on this page.' : 'Tap here to go to the letter. Once it is sent, Santa reads it on camera.'}
-                    </span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => file.current?.click()}
-                  className="press group flex items-center gap-4 rounded-2xl border border-emerald-300/25 bg-gradient-to-br from-[#12302b] to-[#0b1d1d] p-5 text-left hover:border-emerald-300/60"
-                >
-                  <NextImage src={asset('/img/letter-paper.webp')} alt="" width={96} height={96} className="h-20 w-16 shrink-0 rotate-[-4deg] rounded object-cover shadow-lg transition-transform group-hover:rotate-2" />
-                  <span>
-                    <span className="block font-display text-xl font-bold text-white">Photo of a handwritten letter</span>
-                    <span className="mt-1 block text-sm text-slate-300">Take a picture of the real letter or wish list. It stays on this device.</span>
-                  </span>
-                </button>
-              </div>
-              {error && <p role="alert" className="mt-4 text-center text-amber-200">{error}</p>}
+            <motion.div key="choose" initial={{ opacity: 0, y: reducedMotion ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reducedMotion ? 0 : -10 }}>
               <CamPreviewStrip />
+              <div className="npc-desk">
+                <div className="npc-keys">
+                  <button
+                    type="button"
+                    onClick={typed ? useTyped : () => goTo('write')}
+                    className="npc-key npc-key-gold"
+                  >
+                    <span className="npc-key-pic"><NextImage src={asset('/img/envelope.webp')} alt="" width={96} height={96} className="npc-key-img" /></span>
+                    <span className="npc-key-words">
+                      <span className="npc-key-title">{typed ? `Use ${typed.name ? `${typed.name}’s` : 'my'} letter` : 'Write your letter first'}</span>
+                      <span className="npc-key-sub">
+                        {typed ? 'The one you sent to Santa on this page.' : 'Tap here to go to the letter. Once it is sent, Santa reads it on camera.'}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => file.current?.click()}
+                    className="npc-key npc-key-green"
+                  >
+                    <span className="npc-key-pic"><NextImage src={asset('/img/letter-paper.webp')} alt="" width={96} height={96} className="npc-key-img npc-key-paper" /></span>
+                    <span className="npc-key-words">
+                      <span className="npc-key-title">Photo of a handwritten letter</span>
+                      <span className="npc-key-sub">Take a picture of the real letter or wish list. It stays on this device.</span>
+                    </span>
+                  </button>
+                </div>
+                {error && <p role="alert" className="npc-error">{error}</p>}
+              </div>
             </motion.div>
           )}
 
           {scene === 'adjust' && photo && (
-            <motion.div key="adjust" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div key="adjust" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="npc-desk">
               <LetterScanner photo={photo} onDone={(page) => void connect(page)} onCancel={() => { setScene('choose'); file.current?.click(); }} />
             </motion.div>
           )}
 
           {scene === 'connecting' && (
-            <motion.div key="connecting" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mx-auto max-w-2xl" role="status" aria-live="polite">
-              <div className="cam-static relative aspect-[3/2] overflow-hidden rounded-2xl border border-white/10 bg-black">
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center font-mono">
-                  <p className="text-lg font-bold tracking-widest text-emerald-300">CONNECTING TO THE NORTH POLE…</p>
-                  <ul className="space-y-1 text-sm text-emerald-200/90">
-                    {CAM_SHOTS.map((s, i) => (
-                      <li key={s.id} className={i < online ? 'opacity-100' : 'opacity-30'}>
-                        {s.label} {i < online ? '· ONLINE ✓' : '· …'}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
+            <motion.div key="connecting" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="npc-connect" role="status" aria-live="polite">
+              <p className="npc-connect-title">CONNECTING TO THE NORTH POLE…</p>
+              <ul className="npc-monitors npc-monitors-six">
+                {CAM_SHOTS.map((s, i) => (
+                  <li key={s.id} className={`npc-monitor ${i < online ? 'on' : ''}`}>
+                    <span className="npc-screen">
+                      {i < online && <NextImage src={asset(`/cam/${s.id}.webp`)} alt="" width={512} height={341} className="npc-screen-img" />}
+                      <span className="cam-static npc-screen-static" aria-hidden="true" />
+                      <span className="npc-screen-label">{s.label} {i < online ? '· ONLINE ✓' : '· …'}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </motion.div>
           )}
 
           {scene === 'feeds' && (
             <motion.div key="feeds" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <p className="text-center font-display text-xl font-bold text-white">
+              <p className="npc-caught">
                 Caught on camera! {name ? `Santa is reading ${name}’s letter.` : 'Santa is reading your letter.'}
               </p>
               {page && (
-                <div className="mt-5">
+                <div className="mt-4">
                   <CamTapes page={page} name={name || spoken?.name || ''} letter={spoken} preview={!unlocked} payUrl={PAY_URL} reducedMotion={reducedMotion} />
                 </div>
               )}
-              <h3 className="mt-10 text-center font-display text-lg font-bold text-slate-200">Six more cameras caught it too</h3>
-              <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <h4 className="npc-more">Six more cameras caught it too</h4>
+              <ul className="npc-monitors npc-monitors-six npc-feeds">
                 {feeds.map((f, i) => (
-                  <motion.li key={f.shot.id} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: reducedMotion ? 0 : i * 0.12 }}>
-                    <button type="button" onClick={() => setOpen(i)} className="press group relative block w-full overflow-hidden rounded-xl border border-white/10 bg-black text-left focus-visible:ring-2 focus-visible:ring-amber-300">
+                  <motion.li key={f.shot.id} className="npc-monitor on" initial={{ opacity: 0, scale: reducedMotion ? 1 : 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: reducedMotion ? 0 : i * 0.12 }}>
+                    <button type="button" onClick={() => setOpen(i)} className="npc-screen npc-screen-btn group">
                       {/* eslint-disable-next-line @next/next/no-img-element -- local blob made on this device */}
-                      <img src={f.url} alt={`${f.shot.title}: Santa's camera picture with the letter`} className="cam-feed block aspect-[3/2] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                      <img src={f.url} alt={`${f.shot.title}: Santa's camera picture with the letter`} className="cam-feed npc-screen-img transition-transform duration-500 group-hover:scale-[1.03]" />
                       <span aria-hidden="true" className="cam-scan pointer-events-none absolute inset-0" />
-                      <span className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2 pt-6 text-sm font-semibold text-white">{f.shot.title}</span>
+                      <span className="npc-screen-title">{f.shot.title}</span>
                     </button>
                   </motion.li>
                 ))}
               </ul>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <div className="npc-actions">
                 {unlocked ? (
-                  <>
-                    <button type="button" onClick={() => void share(feeds)} className="press min-h-[52px] rounded-full bg-amber-300 px-6 text-lg font-bold text-[#1b1300] hover:bg-amber-200">
-                      Save all 6 pictures
-                    </button>
-                  </>
+                  <button type="button" onClick={() => void share(feeds)} className="npc-btn npc-btn-gold">
+                    Save all 6 pictures
+                  </button>
                 ) : (
-                  <GrownUpLink href={PAY_URL} className="press inline-flex min-h-[52px] items-center gap-2 rounded-full bg-amber-300 px-6 text-lg font-bold text-[#1b1300] hover:bg-amber-200">
+                  <GrownUpLink href={PAY_URL} className="npc-btn npc-btn-gold">
                     Get all 6 without the PREVIEW stamp
                   </GrownUpLink>
                 )}
-                <button type="button" onClick={() => { setScene('choose'); setFeeds([]); setPage(null); }} className="press min-h-[52px] rounded-full border border-white/20 px-6 font-semibold text-slate-200 hover:bg-white/5">
+                <button type="button" onClick={() => { setScene('choose'); setFeeds([]); setPage(null); }} className="npc-btn npc-btn-wood">
                   Try another letter
                 </button>
               </div>
@@ -257,7 +271,7 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
           )}
         </AnimatePresence>
         <GrownOnly>
-          <p className="mt-6 text-center text-xs text-slate-400">
+          <p className="npc-privacy">
             Grown-ups: the pictures are made right here in your browser. Your photo and letter are never uploaded.
           </p>
         </GrownOnly>
@@ -282,12 +296,12 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- local blob made on this device */}
-            <img src={feeds[open].url} alt={`${feeds[open].shot.title}: Santa's camera picture with the letter`} className="max-h-[78vh] w-auto max-w-full rounded-lg shadow-2xl" onClick={(e) => e.stopPropagation()} />
+            <img src={feeds[open].url} alt={`${feeds[open].shot.title}: Santa's camera picture with the letter`} className="max-h-[74vh] w-auto max-w-full rounded-lg border-[6px] border-[#5a3412] shadow-2xl" onClick={(e) => e.stopPropagation()} />
             <div className="mt-4 flex flex-wrap justify-center gap-2" onClick={(e) => e.stopPropagation()}>
-              <button type="button" onClick={() => setOpen((o) => (o! - 1 + feeds.length) % feeds.length)} className="press min-h-[48px] rounded-full border border-white/25 px-5 font-semibold text-white">‹ Back</button>
-              {unlocked && <button type="button" autoFocus onClick={() => download(feeds[open])} className="press min-h-[48px] rounded-full bg-amber-300 px-6 font-bold text-[#1b1300]">Download</button>}
-              <button type="button" onClick={() => setOpen((o) => (o! + 1) % feeds.length)} className="press min-h-[48px] rounded-full border border-white/25 px-5 font-semibold text-white">Next ›</button>
-              <button type="button" autoFocus={!unlocked} onClick={() => setOpen(null)} className="press min-h-[48px] rounded-full border border-white/25 px-5 font-semibold text-white">Close</button>
+              <button type="button" onClick={() => setOpen((o) => (o! - 1 + feeds.length) % feeds.length)} className="npc-btn npc-btn-wood">‹ Back</button>
+              {unlocked && <button type="button" autoFocus onClick={() => download(feeds[open])} className="npc-btn npc-btn-gold">Download</button>}
+              <button type="button" onClick={() => setOpen((o) => (o! + 1) % feeds.length)} className="npc-btn npc-btn-wood">Next ›</button>
+              <button type="button" autoFocus={!unlocked} onClick={() => setOpen(null)} className="npc-btn npc-btn-wood">Close</button>
             </div>
           </motion.div>
         )}
@@ -296,21 +310,24 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
   );
 }
 
-/** A peek at three camera rooms before a letter is sent. */
+/** The monitor wall before a letter is sent: three camera rooms, waiting. */
+/** The three monitors shown before a letter is sent. */
+const PREVIEW_IDS = ['cam-desk', 'cam-stable', 'cam-sleigh'];
+
 function CamPreviewStrip() {
-  const picks = CAM_SHOTS.filter((s) => ['cam-desk', 'cam-stable', 'cam-sleigh'].includes(s.id));
+  const picks = CAM_SHOTS.filter((s) => PREVIEW_IDS.includes(s.id));
   return (
-    <div className="mt-6 grid gap-3 sm:grid-cols-3" aria-hidden="true">
-      {picks.map((s, i) => (
-        <div key={s.id} className={`relative overflow-hidden rounded-xl border border-white/10 bg-black ${i > 0 ? 'hidden sm:block' : ''}`}>
-          <NextImage src={asset(`/cam/${s.id}.webp`)} alt="" width={512} height={341} className="cam-feed aspect-[3/2] w-full object-cover opacity-70 blur-[1.5px] grayscale-[35%]" />
-          <span className="cam-scan pointer-events-none absolute inset-0" />
-          <span className="absolute left-2 top-2 flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-white/90 sm:text-xs">
-            <span className="cam-rec h-2 w-2 rounded-full bg-red-500" />{s.label.split(' · ')[0]}
+    <ul className="npc-monitors npc-monitors-three" aria-hidden="true">
+      {picks.map((s) => (
+        <li key={s.id} className="npc-monitor">
+          <span className="npc-screen">
+            <NextImage src={asset(`/cam/${s.id}.webp`)} alt="" width={512} height={341} className="cam-feed npc-screen-img npc-screen-wait" />
+            <span className="cam-scan pointer-events-none absolute inset-0" />
+            <span className="npc-screen-cam"><span className="cam-rec npc-rec" />{s.label.split(' · ')[0]}</span>
+            <span className="npc-screen-waiting">WAITING<span className="npc-screen-waiting-more"> FOR A LETTER</span></span>
           </span>
-          <span className="absolute inset-x-0 bottom-2 text-center font-mono text-[10px] tracking-widest text-emerald-200/90 sm:text-xs">WAITING FOR A LETTER</span>
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

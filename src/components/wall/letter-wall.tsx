@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { asset } from '@/lib/asset';
 import { PlacePicker } from '@/components/santa/place-picker';
 import type { Home } from '@/components/santa/use-spotter';
+import '@/components/santa/lodge.css';
 
 const WALL_URL = (process.env.NEXT_PUBLIC_WALL_URL ?? '').replace(/\/$/, '');
 const TINTS = ['#fff4d6', '#ffe9e4', '#e9f6ec', '#e8f0ff', '#fff0f6'];
@@ -70,17 +71,19 @@ export function LetterWall({ name, home, firstWish, reducedMotion }: { name: str
   };
 
   return (
-    <section id="wall" aria-labelledby="wall-title" className="scroll-mt-20 overflow-hidden rounded-3xl border border-amber-200/15 bg-[radial-gradient(ellipse_at_top,#3a2412_0%,#1d1209_55%,#120b06_100%)] py-6 sm:py-8">
+    <section id="wall" aria-labelledby="wall-title" className="lodge-frame scroll-mt-20">
+      <div className="lodge-cork overflow-hidden !px-0">
       <div className="flex flex-wrap items-center justify-between gap-4 px-5 sm:px-8">
-        <div className="flex items-center gap-4">
+        <div className="lodge-paper lodge-banner flex items-center gap-4">
           <NextImage src={asset('/img/icon-wall.webp')} alt="" width={64} height={64} className="h-14 w-14" />
           <div>
-            <h2 id="wall-title" className="font-display text-2xl font-bold text-white sm:text-3xl">The Letter Wall</h2>
-            <p className="text-base text-amber-100/80">Wishes pinned up by families all over the world.</p>
+            <h2 id="wall-title" className="font-display text-2xl font-bold sm:text-3xl">The Letter Wall</h2>
+            <p className="soft text-base">Wishes pinned up by families all over the world.</p>
           </div>
         </div>
         {!form && state !== 'sent' && (
-          <button type="button" onClick={() => setForm(true)} className="press min-h-[48px] rounded-full bg-amber-300 px-5 font-bold text-[#1b1300] hover:bg-amber-200">
+          <button type="button" onClick={() => setForm(true)} className="lodge-btn">
+            <img src={asset('/img/v7/enamel-letter.webp')} alt="" width={200} height={151} />
             Pin a wish to the wall
           </button>
         )}
@@ -88,7 +91,7 @@ export function LetterWall({ name, home, firstWish, reducedMotion }: { name: str
 
       {rows.length > 0 && !reducedMotion && (
         <div className="mt-4 flex justify-end px-5 sm:px-8">
-          <button type="button" onClick={() => setPaused((x) => !x)} aria-pressed={paused} className="press min-h-[40px] rounded-full border border-amber-100/25 px-4 text-sm font-semibold text-amber-100 hover:bg-white/5">
+          <button type="button" onClick={() => setPaused((x) => !x)} aria-pressed={paused} className="lodge-tab">
             {paused ? '▶ Let the wishes drift' : '❚❚ Hold the wishes still'}
           </button>
         </div>
@@ -115,49 +118,50 @@ export function LetterWall({ name, home, firstWish, reducedMotion }: { name: str
           ))}
         </div>
       ) : (
-        <p className="mt-6 px-5 text-center text-lg text-amber-100/80 sm:px-8">{letters === null ? 'Fetching the wall…' : 'The wall is fresh and empty. Be the first to pin a wish!'}</p>
+        <p className="lodge-paper mx-5 mt-6 px-5 py-4 text-center text-lg sm:mx-8">{letters === null ? 'Fetching the wall…' : 'The wall is fresh and empty. Be the first to pin a wish!'}</p>
       )}
 
       {state === 'sent' ? (
-        <p role="status" className="mx-5 mt-6 rounded-2xl bg-emerald-400/10 p-4 text-center text-lg text-emerald-100 sm:mx-8">
+        <p role="status" className="lodge-paper mx-5 mt-6 p-4 text-center text-lg font-semibold text-[#1f6b3a] sm:mx-8">
           Sent to the elves! They read every wish before it goes up, so it will appear soon.
         </p>
       ) : form && (
-        <form onSubmit={submit} className="mx-5 mt-6 grid gap-4 rounded-2xl border border-white/10 bg-black/25 p-5 sm:mx-8 md:grid-cols-2">
+        <form onSubmit={submit} className="lodge-paper mx-5 mt-6 grid gap-4 p-5 sm:mx-8 md:grid-cols-2">
           <label className="block">
-            <span className="text-sm font-semibold text-amber-100">First name only</span>
-            <input value={n} onChange={(e) => setN(e.target.value.replace(/[^\p{L}'-]/gu, '').slice(0, 14))} maxLength={14} required className="mt-1.5 min-h-[48px] w-full rounded-xl border border-white/15 bg-[#120b06] px-4 text-base text-white focus:border-amber-300 focus:outline-none" />
+            <span className="text-base font-bold">First name only</span>
+            <input value={n} onChange={(e) => setN(e.target.value.replace(/[^\p{L}'-]/gu, '').slice(0, 14))} maxLength={14} required className="lodge-input mt-1.5" />
           </label>
           <label className="block">
-            <span className="text-sm font-semibold text-amber-100">One wish (up to 40 letters)</span>
-            <input value={wish} onChange={(e) => setWish(e.target.value.slice(0, 40))} maxLength={40} required className="mt-1.5 min-h-[48px] w-full rounded-xl border border-white/15 bg-[#120b06] px-4 text-base text-white focus:border-amber-300 focus:outline-none" />
+            <span className="text-base font-bold">One wish (up to 40 letters)</span>
+            <input value={wish} onChange={(e) => setWish(e.target.value.slice(0, 40))} maxLength={40} required className="lodge-input mt-1.5" />
           </label>
           <div className="md:col-span-2">
-            <p className="text-sm font-semibold text-amber-100">Town</p>
+            <p className="text-base font-bold">Town</p>
             <div className="mt-1.5">
               {place ? (
-                <p className="flex min-h-[48px] items-center justify-between rounded-xl border border-white/15 bg-[#120b06] px-4 text-white">
-                  <span>{place.label}, <span className="text-slate-400">{place.region}</span></span>
-                  <button type="button" onClick={() => setPlace(null)} className="text-sm font-semibold text-amber-200 underline">Change</button>
+                <p className="flex min-h-[52px] items-center justify-between rounded-xl border-2 border-[#c9a46a] bg-[#fffaf0] px-4">
+                  <span>{place.label}, <span className="soft">{place.region}</span></span>
+                  <button type="button" onClick={() => setPlace(null)} className="lodge-link min-h-[48px] px-2">Change</button>
                 </p>
-              ) : <PlacePicker allowLocate={false} onPick={(h) => setPlace(h.source === 'search' ? h : null)} />}
+              ) : <PlacePicker tone="paper" allowLocate={false} onPick={(h) => setPlace(h.source === 'search' ? h : null)} />}
             </div>
           </div>
-          <label className="flex items-start gap-3 md:col-span-2">
-            <input type="checkbox" checked={grownup} onChange={(e) => setGrownup(e.target.checked)} className="mt-1 h-5 w-5 accent-amber-300" />
-            <span className="text-sm text-slate-200">
+          <label className="flex min-h-[48px] cursor-pointer items-start gap-3 md:col-span-2">
+            <input type="checkbox" checked={grownup} onChange={(e) => setGrownup(e.target.checked)} className="lodge-focus mt-0.5 h-7 w-7 shrink-0 accent-[#b3122b]" />
+            <span className="text-base">
               I am a grown-up, and it is OK to show this first name, town and wish to everyone on Sleigh Watch. Nothing else is sent.
             </span>
           </label>
-          {msg && <p role="alert" className="text-amber-200 md:col-span-2">{msg}</p>}
+          {msg && <p role="alert" className="font-semibold text-[#8c0c20] md:col-span-2">{msg}</p>}
           <div className="flex flex-wrap gap-3 md:col-span-2">
-            <button type="submit" disabled={state === 'busy'} className="press min-h-[52px] rounded-full bg-[#D7263D] px-6 text-lg font-bold text-white hover:bg-[#c01f34] disabled:opacity-60">
+            <button type="submit" disabled={state === 'busy'} className="lodge-btn red plain">
               {state === 'busy' ? 'Pinning…' : 'Pin it to the wall'}
             </button>
-            <button type="button" onClick={() => setForm(false)} className="press min-h-[52px] rounded-full border border-white/20 px-6 font-semibold text-slate-200">Not now</button>
+            <button type="button" onClick={() => setForm(false)} className="lodge-btn wood plain">Not now</button>
           </div>
         </form>
       )}
+      </div>
     </section>
   );
 }

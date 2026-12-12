@@ -1,79 +1,79 @@
 'use client';
 
-/**
- * Where will you be on Christmas Eve? Either this device's location (rounded
- * to about 1 km, kept on the device) or a town typed by hand. Town search runs
- * against small files shipped with the site (public/towns), so nothing typed
- * here goes to a search service.
- */
-import { useEffect, useId, useRef, useState } from 'react';
+/** Town searches run on this device. No part of the typed text enters a URL. */
+import { useEffect, useId, useMemo, useState } from 'react';
 import { asset } from '@/lib/asset';
 import { homeFromDevice, type Home } from './use-spotter';
+import './lodge.css';
 
 type Row = [name: string, region: string, lat: number, lon: number, tz: number, pop: number];
 
 const norm = (s: string) =>
   s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 
-const cache = new Map<string, Promise<Row[]>>();
-let zones: Promise<string[]> | null = null;
+interface TownIndex {
+  zones: string[];
+  groups: Record<string, Row[]>;
+}
 
-/** A town list, cached; a failed download is forgotten so the next keystroke tries again. */
-function bucket(key: string): Promise<Row[]> {
-  if (!cache.has(key)) {
-    const p = fetch(asset(`/towns/${key}.json`)).then((r) => {
-      if (r.status === 404) return [] as Row[]; // no towns start with these letters
-      if (!r.ok) throw new Error(String(r.status));
-      return r.json() as Promise<Row[]>;
+let cached: Promise<TownIndex> | undefined;
+function townIndex(): Promise<TownIndex> {
+  if (!cached) {
+    cached = fetch(asset('/towns/index.json')).then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json() as Promise<TownIndex>;
     });
-    p.catch(() => cache.delete(key));
-    cache.set(key, p);
+    cached.catch(() => { cached = undefined; });
   }
-  return cache.get(key)!;
-}
-function zoneList(): Promise<string[]> {
-  if (!zones) {
-    zones = fetch(asset('/towns/_zones.json')).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
-    zones.catch(() => { zones = null; });
-  }
-  return zones;
+  return cached;
 }
 
-export function PlacePicker({ onPick, autoFocus, allowLocate = true }: { onPick: (home: Home) => void; autoFocus?: boolean; allowLocate?: boolean }) {
+/** tone 'paper': dark ink on the lodge's parchment; 'night' (default): light text on a dark board. */
+export function PlacePicker({ onPick, autoFocus, allowLocate = true, tone = 'night' }: { onPick: (home: Home) => void; autoFocus?: boolean; allowLocate?: boolean; tone?: 'night' | 'paper' }) {
+  const paper = tone === 'paper';
   const [q, setQ] = useState('');
-  const [rows, setRows] = useState<Row[]>([]);
+  const [index, setIndex] = useState<TownIndex | null>(null);
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [note, setNote] = useState('');
   const id = useId();
   const listId = `${id}-list`;
-  const seq = useRef(0);
 
   useEffect(() => {
+    if (!open || index) return;
+    let current = true;
+    townIndex().then((data) => {
+      if (current) setIndex(data);
+    }, () => {
+      if (!current) return;
+      setOpen(false);
+      setNote('Could not load the town list. Check your connection and try typing again.');
+    });
+    return () => { current = false; };
+  }, [open, index]);
+
+  // Derive matches from the current input. A slow download cannot restore
+  // results for text that was changed or a menu that was dismissed.
+  const rows = useMemo(() => {
+    if (!open || !index) return [];
     const [town, region = ''] = q.split(',');
     const nq = norm(town);
     const nr = norm(region);
-    if (nq.length < 2) { setRows([]); return; }
-    const mine = ++seq.current;
-    bucket(nq.slice(0, 2)).catch(() => {
-      if (mine === seq.current) setNote('Could not load the town list. Check the internet and try again.');
-      return [] as Row[];
-    }).then((all) => {
-      if (mine !== seq.current) return;
-      const hits = all.filter((r) => norm(r[0]).startsWith(nq) && (!nr || norm(r[1]).startsWith(nr) || norm(r[1]).includes(nr)));
-      setRows(hits.slice(0, 8));
-      setActive(0);
-      setOpen(true);
-    });
-  }, [q]);
+    const group = index.groups[nq.slice(0, 2)] ?? [];
+    return group.filter((r) => norm(r[0]).startsWith(nq) && (!nr || norm(r[1]).includes(nr))).slice(0, 8);
+  }, [q, open, index]);
 
-  const pick = async (r: Row) => {
-    let tz = 'UTC';
-    try { tz = (await zoneList())[r[4]] ?? 'UTC'; } catch {
-      setNote('Could not load the town list. Check the internet and try again.');
-      return;
-    }
+  const search = (value: string) => {
+    setQ(value);
+    setActive(0);
+    setOpen(norm(value.split(',')[0]).length >= 2);
+    setNote('');
+  };
+
+  const pick = (r: Row) => {
+    if (!index) return;
+    const tz = index.zones[r[4]];
     onPick({ label: r[0], region: r[1], lat: r[2], lon: r[3], tz, source: 'search' });
     setQ(`${r[0]}, ${r[1]}`);
     setOpen(false);
@@ -91,27 +91,27 @@ export function PlacePicker({ onPick, autoFocus, allowLocate = true }: { onPick:
         setNote('Found you! Your location stays on this device.');
       },
       () => { setLocating(false); setNote('No problem. Type your town instead.'); },
-      { enableHighAccuracy: true, timeout: 12_000, maximumAge: 600_000 },
+      { timeout: 12_000, maximumAge: 600_000 },
     );
   };
 
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') { setOpen(false); return; }
     if (!open || !rows.length) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => (a + 1) % rows.length); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => (a - 1 + rows.length) % rows.length); }
-    else if (e.key === 'Enter') { e.preventDefault(); void pick(rows[active]); }
-    else if (e.key === 'Escape') setOpen(false);
+    else if (e.key === 'Enter') { e.preventDefault(); pick(rows[active]); }
   };
 
   return (
     <div>
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="relative flex-1">
           <input
             type="text"
             role="combobox"
-            aria-expanded={open && rows.length > 0}
-            aria-controls={listId}
+            aria-expanded={open}
+            aria-controls={open ? listId : undefined}
             aria-autocomplete="list"
             aria-activedescendant={open && rows.length ? `${id}-${active}` : undefined}
             aria-label="Type your town"
@@ -119,28 +119,30 @@ export function PlacePicker({ onPick, autoFocus, allowLocate = true }: { onPick:
             autoComplete="off"
             autoFocus={autoFocus}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => search(e.target.value)}
             onKeyDown={onKey}
-            onFocus={() => rows.length && setOpen(true)}
-            onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-            className="min-h-[48px] w-full rounded-xl border border-white/15 bg-[#060B16] px-4 text-base text-foreground placeholder:text-slate-500 focus:border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-300/40"
+            onFocus={() => q && search(q)}
+            onBlur={() => setOpen(false)}
+            className={paper ? 'lodge-input' : 'min-h-[52px] w-full rounded-xl border-2 border-[#c9a46a]/60 bg-[#120b06] px-4 text-base text-white placeholder:text-[#b59a78] focus:border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-300/60'}
           />
-          {open && q.length >= 2 && (
-            <ul id={listId} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-auto rounded-xl border border-white/15 bg-[#0b1630] p-1 shadow-2xl">
-              {rows.length === 0 ? (
-                <li className="px-3 py-2.5 text-sm text-slate-300">No town by that name yet. Try the nearest bigger town.</li>
+          {open && (
+            <ul id={listId} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-auto rounded-xl border-2 border-[#c9a46a] bg-[#fffaf0] p-1 text-[#2a1606] shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
+              {!index ? (
+                <li role="status" className="px-3 py-3 font-bold text-[#6b4526]">Opening the town book…</li>
+              ) : rows.length === 0 ? (
+                <li className="px-3 py-3 text-base text-[#6b4526]">No town by that name yet. Try the nearest bigger town.</li>
               ) : rows.map((r, i) => (
                 <li
                   key={`${r[0]}-${r[2]}-${r[3]}`}
                   id={`${id}-${i}`}
                   role="option"
                   aria-selected={i === active}
-                  onMouseDown={(e) => { e.preventDefault(); void pick(r); }}
+                  onMouseDown={(e) => { e.preventDefault(); pick(r); }}
                   onMouseEnter={() => setActive(i)}
-                  className={`cursor-pointer rounded-lg px-3 py-2.5 ${i === active ? 'bg-amber-300/15 text-white' : 'text-slate-200'}`}
+                  className={`min-h-[48px] cursor-pointer rounded-lg px-3 py-3 text-base ${i === active ? 'bg-[#f3c86a] text-[#2a1606]' : ''}`}
                 >
                   <span className="font-semibold">{r[0]}</span>
-                  <span className="text-slate-400">, {r[1]}</span>
+                  <span className="text-[#6b4526]">, {r[1]}</span>
                 </li>
               ))}
             </ul>
@@ -150,13 +152,13 @@ export function PlacePicker({ onPick, autoFocus, allowLocate = true }: { onPick:
           type="button"
           onClick={locate}
           disabled={locating}
-          className="press inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-sky-400/40 px-4 text-sm font-semibold text-sky-100 hover:bg-sky-400/10 disabled:opacity-60"
+          className="lodge-btn wood small shrink-0"
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="3.2" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /><circle cx="12" cy="12" r="7.5" /></svg>
+          <img src={asset('/img/icon-home-128.webp')} alt="" width={64} height={64} />
           {locating ? 'Finding you…' : 'Use my location'}
         </button>}
       </div>
-      {note && <p role="status" className="mt-2 text-sm text-amber-200">{note}</p>}
+      {note && <p role="status" className={`mt-2 text-base font-semibold ${paper ? 'text-[#8c0c20]' : 'text-amber-200'}`}>{note}</p>}
     </div>
   );
 }

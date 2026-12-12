@@ -6,6 +6,7 @@
  * whole tape or a GIF of one scene. Everything is made on this device.
  */
 import { GrownUpLink } from '@/components/grown-up-gate';
+import { asset } from '@/lib/asset';
 import { useEffect, useRef, useState } from 'react';
 import { CLIPS, clipLength, drawClip, prepareClip, releaseClip, type ReadyClip } from '@/lib/cam/clip';
 import { makeGif, recordTape, videoType } from '@/lib/cam/export';
@@ -116,7 +117,10 @@ export function CamTapes({ page, name, letter, preview, payUrl, reducedMotion }:
           { who: 'santa' as const, text: 'Ho ho ho! What lovely handwriting. Let me read every word of this one slowly.' },
           { who: 'santa' as const, text: `Thank you${name ? `, ${name}` : ''}. This one is going on the big letter board. Merry Christmas!` },
         ];
-    void speak('cam-tape', lines);
+    setNote('');
+    void speak('cam-tape', lines).then((status) => {
+      if (status === 'unavailable') setNote('Santa needs an English voice installed on this device to read aloud.');
+    });
   };
 
   const saveVideo = async () => {
@@ -150,75 +154,76 @@ export function CamTapes({ page, name, letter, preview, payUrl, reducedMotion }:
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-2 font-mono text-sm font-bold tracking-widest text-red-300">
-          <span aria-hidden="true" className="cam-rec h-2.5 w-2.5 rounded-full bg-red-500" /> THE TAPES
-        </p>
-        <div role="tablist" aria-label="Camera" className="flex gap-1 rounded-full bg-white/5 p-1">
-          {CLIPS.map((c, i) => (
+      <p className="npc-tape-rec">
+        <span aria-hidden="true" className="cam-rec h-2.5 w-2.5 rounded-full bg-red-500" /> THE TAPES
+      </p>
+      <div role="tablist" aria-label="Camera" className="npc-tabs">
+        {CLIPS.map((c, i) => (
+          <button
+            key={c.id}
+            type="button"
+            role="tab"
+            aria-selected={which === i}
+            onClick={() => setWhich(i)}
+            className="npc-tab"
+          >
+            <img src={asset(c.id === 'stable' ? '/img/v7/enamel-deer.webp' : '/img/v7/enamel-letter.webp')} alt="" width={40} height={40} />
+            {c.title}
+          </button>
+        ))}
+      </div>
+
+      <div className="npc-tv">
+        <div ref={box} className="npc-tv-screen">
+          <canvas
+            ref={canvas}
+            width={1152}
+            height={768}
+            role="img"
+            aria-label={`Camera clip: Santa opens, reads and shows ${name ? `${name}’s` : 'your'} letter in ${CLIPS[which].title}`}
+            className="block aspect-[3/2] w-full"
+          />
+          {!clips && (
+            <div className="cam-static absolute inset-0 grid place-items-center font-mono text-sm font-bold tracking-widest text-emerald-300" role="status">
+              REWINDING THE TAPE…
+            </div>
+          )}
+          {clips && (
             <button
-              key={c.id}
               type="button"
-              role="tab"
-              aria-selected={which === i}
-              onClick={() => setWhich(i)}
-              className={`min-h-[40px] rounded-full px-4 text-sm font-bold transition-colors ${which === i ? 'bg-amber-300 text-[#1b1300]' : 'text-slate-200 hover:bg-white/10'}`}
+              onClick={() => setPlaying((p) => !p)}
+              aria-label={playing ? 'Pause the tape' : 'Play the tape'}
+              className="npc-playbtn"
             >
-              {c.title}
+              {playing ? (
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+              ) : (
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+              )}
             </button>
-          ))}
+          )}
         </div>
       </div>
 
-      <div ref={box} className="relative mt-3 overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]">
-        <canvas
-          ref={canvas}
-          width={1152}
-          height={768}
-          role="img"
-          aria-label={`Camera clip: Santa opens, reads and shows ${name ? `${name}’s` : 'your'} letter in ${CLIPS[which].title}`}
-          className="block aspect-[3/2] w-full"
-        />
-        {!clips && (
-          <div className="cam-static absolute inset-0 grid place-items-center font-mono text-sm font-bold tracking-widest text-emerald-300" role="status">
-            REWINDING THE TAPE…
-          </div>
-        )}
-        {clips && (
-          <button
-            type="button"
-            onClick={() => setPlaying((p) => !p)}
-            aria-label={playing ? 'Pause the tape' : 'Play the tape'}
-            className="absolute bottom-3 left-1/2 grid h-11 w-11 -translate-x-1/2 place-items-center rounded-full bg-black/55 text-white backdrop-blur hover:bg-black/75 sm:bottom-4"
-          >
-            {playing ? (
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
-            ) : (
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-            )}
-          </button>
-        )}
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+      <div className="npc-actions">
         {canSpeak() && (
-          <button type="button" onClick={listen} disabled={!clips} aria-pressed={talking} className="press inline-flex min-h-[52px] items-center gap-2 rounded-full bg-[#b3122b] px-6 font-display text-lg font-bold text-white hover:bg-[#9c0f25] disabled:opacity-50">
+          <button type="button" onClick={listen} disabled={!clips} aria-pressed={talking} className="npc-btn npc-btn-red">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M4 10v4h4l5 4V6L8 10H4z" /></svg>
             {talking ? 'Stop' : 'Hear Santa read it'}
           </button>
         )}
         {preview ? (
-          <GrownUpLink href={payUrl} className="press inline-flex min-h-[52px] items-center gap-2 rounded-full bg-amber-300 px-6 font-display text-lg font-bold text-[#1b1300] hover:bg-amber-200">
+          <GrownUpLink href={payUrl} className="npc-btn npc-btn-gold">
             Get the tape without the PREVIEW stamp
           </GrownUpLink>
         ) : (
           <>
             {canVideo && (
-              <button type="button" onClick={() => void saveVideo()} disabled={!clips || !!busy} className="press min-h-[52px] rounded-full bg-amber-300 px-6 font-display text-lg font-bold text-[#1b1300] hover:bg-amber-200 disabled:opacity-60">
+              <button type="button" onClick={() => void saveVideo()} disabled={!clips || !!busy} className="npc-btn npc-btn-gold">
                 {busy?.what === 'video' ? `Recording the tape… ${Math.round(busy.p * 100)}%` : 'Save the video'}
               </button>
             )}
-            <button type="button" onClick={() => void saveGif()} disabled={!clips || !!busy} className="press min-h-[52px] rounded-full border border-white/25 px-6 font-display text-base font-bold text-white hover:bg-white/10 disabled:opacity-60">
+            <button type="button" onClick={() => void saveGif()} disabled={!clips || !!busy} className="npc-btn npc-btn-wood">
               {busy?.what === 'gif' ? `Making the GIF… ${Math.round(busy.p * 100)}%` : 'Save as GIF'}
             </button>
           </>

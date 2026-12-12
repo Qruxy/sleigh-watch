@@ -2,17 +2,17 @@
   "_about": "Santa's reply bank. Each line is a sentence Santa writes back to a child. Placeholders: {name} child's first name, {wish} what they asked for (as they typed it), {deed} a kind thing they said they did, {town} their town.",
   "openers": [
     "Dear {name}, your letter arrived at the North Pole this morning with snowflakes still stuck to the envelope!",
-    "Dear {name}, the post-sleigh dropped your letter right on my desk. The elves peered over my shoulder to read it too!",
-    "Dear {name}, I read your letter by the fire with cocoa on my boots, and I laughed out loud. Reindeer heard me from the stable!",
+    "Dear {name}, Pip tapped on my frosty window. Tap, tap, tap! That means a letter just for me.",
+    "Dear {name}, I found a tiny gold star in the fold of your letter. It is glowing on the tip of my pen!",
     "Dear {name}, your letter is pinned to my board right now, glowing brighter than any elf-made lamp. Thank you for writing!",
     "Dear {name}, what a marvellous letter it was. I read it twice, then read it again to the workshop cats.",
     "Dear {name}, your envelope reached me just as the cocoa wagon rolled through. Perfect timing, as always!",
-    "Dear {name}, Rudolph flew your letter here so fast that the envelope was still glowing red when it landed on my desk!",
+    "Dear {name}, Pip flew your letter through the northern lights. When I opened it, a ribbon of green light slipped out!",
     "Dear {name}, your letter smells faintly of pine and good news. That is my favourite smell of the whole year!",
     "Dear {name}, I tucked your letter into my big red book so I could read it every night on my rounds. It made me smile.",
     "Dear {name}, your letter is the brightest thing to arrive all season. Even brighter than the twinkling workshop lights!",
     "Dear {name}, the elves read your letter out loud in the workshop and everybody clapped. Even the shy elf in the corner!",
-    "Dear {name}, your letter went straight onto the very top of my nice pile. That is the highest honour in the workshop!",
+    "Dear {name}, Pip brought your letter and shook the snow off that red scarf. Now my inkpot has a little snow hat!",
     "Dear {name}, when your letter landed on my desk the reindeer all pricked up their ears. I said, 'That is a good one.'"
   ],
   "kindness": [
@@ -27,11 +27,11 @@
     "The cookies on my desk went warm when I read that you {deed}. That is the kindness effect. We measure it every year."
   ],
   "kindness_none": [
-    "You did not mention a kind thing, so here is an idea: help someone with one small job this week. It is smaller than a sleigh ride and just as shiny.",
+    "An elf tucked a thank-you note into my mitten. I smiled all morning. Who would you write one for?",
     "A tip from the workshop: try one kind thing this week, like sharing a toy or saying thank you. Tiny deeds are my favourite kind.",
     "Here is a secret mission for you, {name}: find one person to make smile. I will be cheering you on from the North Pole.",
     "Try one gentle thing this week, like a hug or a drawing for someone. Kindness grows like snowflakes. One turns into many!",
-    "The Kindness Workshop has an empty shelf with your name on it. Fill it by doing one small helpful thing this week!",
+    "At cocoa time, the smallest elf always saves a seat for a friend. I like to do that too.",
     "Between now and Christmas, do one small kind thing and tell me about it. My reindeer are excellent at listening.",
     "You could be a kindness helper this week. Hold a door, share a toy, or help set the table. Any of those make my sleigh bell tingle."
   ],

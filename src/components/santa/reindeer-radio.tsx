@@ -3,11 +3,21 @@
 /**
  * Reindeer radio: one short, true message from the reindeer on duty at each
  * stop. Before takeoff, the team's pre-flight chatter.
+ *
+ * The Radio Hut: the studio window painting is the stage. The reindeer on air
+ * appears in the night sky between the microphone and the receiver and talks
+ * (bobs, its nose glows) while its message plays; the ON AIR lamp lights up.
+ * Below, a wooden console: a tuning knob (next reindeer), the big red call
+ * button (a reindeer answers) and the speaker (play the message). The line
+ * texts are unchanged: recorded voice clips are keyed by them.
  */
 import NextImage from 'next/image';
 import { asset } from '@/lib/asset';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { onSpeech } from '@/lib/voice';
+import { play } from '@/lib/sound';
+import './reindeer-radio.css';
 import { STOPS, reindeerFor, type SantaState, type ReindeerName } from '@/lib/santa/route';
 import { timeIn } from './format';
 import { ReadAloud } from '@/components/read-aloud';
@@ -56,18 +66,63 @@ const REPLIES: { who: ReindeerName; text: string }[] = [
   { who: 'Dasher', text: 'Quick question from Dasher: what is YOUR favourite snack? Tell a grown-up!' },
 ];
 
+/** Where each portrait's nose sits (percent of the 320 px picture), for the talking glow. */
+const NOSE: Record<ReindeerName, [number, number]> = {
+  Rudolph: [70, 45], Dasher: [77, 47], Dancer: [71, 47], Prancer: [67, 37], Vixen: [67, 47],
+  Comet: [64, 48], Cupid: [69, 47], Donner: [67, 39], Blitzen: [70, 44],
+};
+const READ_ID = 'radio-air';
+
 export function ReindeerRadio({ state, name, homeStopId, wish, reducedMotion }: Props) {
   const [talk, setTalk] = useState<Msg[]>([]);
   const [busy, setBusy] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+  /** A short "hello" bob after a reindeer comes on air, even without sound. */
+  const [hello, setHello] = useState(0);
+  const [knob, setKnob] = useState(0);
   const turn = useRef(Math.floor(Math.random() * REPLIES.length));
+  const helloTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => onSpeech((s) => setSpeaking(s.id === READ_ID)), []);
+  /** The 'Call the stable' answer, 900 ms after the press: cleared when the place closes or on unmount. */
+  const callTimer = useRef<number | undefined>(undefined);
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => () => { window.clearTimeout(helloTimer.current); window.clearTimeout(callTimer.current); }, []);
+  // Places stay mounted while hidden: leaving (Home, Back, Escape) drops a call still on its way.
+  useEffect(() => {
+    const panel = root.current?.closest<HTMLElement>('[data-place-panel]');
+    if (!panel) return;
+    const mo = new MutationObserver(() => {
+      if (panel.getAttribute('aria-hidden') !== 'true') return;
+      if (callTimer.current !== undefined) { window.clearTimeout(callTimer.current); callTimer.current = undefined; setBusy(false); }
+      window.clearTimeout(helloTimer.current);
+      setHello(0);
+    });
+    mo.observe(panel, { attributes: true, attributeFilter: ['aria-hidden'] });
+    return () => mo.disconnect();
+  }, []);
+  const sayHello = () => {
+    setHello((h) => h + 1);
+    window.clearTimeout(helloTimer.current);
+    helloTimer.current = window.setTimeout(() => setHello(0), reducedMotion ? 1600 : 2600);
+  };
+
   const pressToTalk = () => {
     if (busy) return;
     setBusy(true);
-    window.setTimeout(() => {
+    play('jingle', 660);
+    window.clearTimeout(callTimer.current);
+    callTimer.current = window.setTimeout(() => {
+      callTimer.current = undefined;
       const r = REPLIES[turn.current++ % REPLIES.length];
       const text = name ? r.text.replace('I hear you loud and clear!', `I hear you loud and clear, ${name}!`) : r.text;
-      setTalk((t) => [{ key: `t${turn.current}`, who: r.who, text, say: r.text }, ...t].slice(0, 2));
+      const key = `t${turn.current}`;
+      setTalk((t) => [{ key, who: r.who, text, say: r.text }, ...t].slice(0, 2));
+      setSel(key);
       setBusy(false);
+      sayHello();
+      play('chime', 990);
     }, reducedMotion ? 0 : 900);
   };
   let msgs: Msg[];
@@ -91,53 +146,174 @@ export function ReindeerRadio({ state, name, homeStopId, wish, reducedMotion }: 
   // Answers to the talk button sit on top, then the regular chatter (four at most).
   msgs = [...talk, ...msgs].slice(0, Math.max(4, talk.length + 2));
 
+  const cur = msgs.find((m) => m.key === sel) ?? msgs[0];
+  const live = state.phase === 'flying';
+  const talking = speaking || hello > 0;
+  const tuneTo = (key: string) => {
+    setSel(key);
+    sayHello();
+    play('sparkle', 1180);
+  };
+  const log = useRef<HTMLOListElement>(null);
+  const nextStation = () => {
+    const i = msgs.indexOf(cur);
+    const key = msgs[(i + 1) % msgs.length].key;
+    setKnob((k) => k + 1);
+    tuneTo(key);
+    // The message now on air: if its bubble is cut off at the bottom of a phone screen, bring it up just enough.
+    window.setTimeout(() => {
+      const li = log.current?.querySelector<HTMLElement>(`[data-key="${key}"]`);
+      if (li && li.getBoundingClientRect().bottom > window.innerHeight - 8) li.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
+    }, 60);
+  };
+  // Short phones: when the second message is still below the screen, a small 'more messages' tab
+  // waits at the bottom edge so the child can see there is more (and one tap brings it up).
+  const [more, setMore] = useState(false);
+  const moreDock = useRef<HTMLDivElement>(null);
+  const count = msgs.length;
+  useEffect(() => {
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const second = log.current?.children[1] as HTMLElement | undefined;
+      if (!second) { setMore(false); return; }
+      const r = second.getBoundingClientRect();
+      // Only when the radio is on screen at all (its panel is open) and the second message starts below the fold.
+      // Never over the console's controls or their words: only once the console is above the tab's space.
+      const consoleEl = log.current?.parentElement?.querySelector<HTMLElement>('.rh-console');
+      const clear = !consoleEl || consoleEl.getBoundingClientRect().bottom < window.innerHeight - 84;
+      // Never over a message either: the tab's box (bottom right of the message column) must miss every bubble.
+      const dock = moreDock.current; const btn = dock?.firstElementChild as HTMLElement | null;
+      let free = true;
+      if (dock && btn) {
+        const d = dock.getBoundingClientRect();
+        const t = { top: d.bottom - btn.offsetHeight - 6, bottom: d.bottom + 6, left: d.right - btn.offsetWidth - 6, right: d.right + 6 };
+        log.current?.querySelectorAll<HTMLElement>('.rh-msg').forEach((li) => {
+          const b = li.getBoundingClientRect();
+          if (b.height > 0 && b.bottom > t.top && b.top < t.bottom && b.right > t.left && b.left < t.right) free = false;
+        });
+      }
+      setMore(clear && free && r.height > 0 && r.top > window.innerHeight - 24 && r.top < window.innerHeight * 4 && !!log.current?.closest('[data-place-panel]:not([aria-hidden="true"])'));
+    };
+    const later = () => { if (!raf) raf = window.requestAnimationFrame(measure); };
+    measure();
+    window.addEventListener('scroll', later, { capture: true, passive: true });
+    window.addEventListener('resize', later);
+    const tick = window.setInterval(later, 800);
+    return () => {
+      window.removeEventListener('scroll', later, { capture: true });
+      window.removeEventListener('resize', later);
+      window.clearInterval(tick);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [count]);
+  const showMore = () => {
+    const second = log.current?.children[1] as HTMLElement | undefined;
+    second?.scrollIntoView({ block: 'end', behavior: reducedMotion ? 'auto' : 'smooth' });
+  };
+  const nose = NOSE[cur.who] ?? [69, 46];
+
   return (
-    <section id="radio" aria-labelledby="radio-title" className="radio-body flex h-full scroll-mt-40 flex-col rounded-[2rem] p-4 sm:p-5">
-      <div className="flex items-center gap-3 rounded-2xl bg-black/25 p-3">
-        <NextImage src={asset('/img/icon-radio.webp')} alt="" width={48} height={48} className="h-11 w-11" />
-        <div className="min-w-0 flex-1">
-          <h2 id="radio-title" className="font-display text-2xl font-bold text-white">Reindeer radio</h2>
-          <p className="text-sm text-emerald-100/75">Messages from the reindeer</p>
-        </div>
-        <span className="hidden items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 font-mono text-[11px] font-bold tracking-widest text-emerald-200 sm:flex">
-          <span aria-hidden="true" className="on-air h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" /> ON AIR
-        </span>
+    <section ref={root} id="radio" aria-labelledby="radio-title" className={`rh ${reducedMotion ? 'rh-calm' : ''}`} data-talking={talking || undefined} data-busy={busy || undefined}>
+      <div className="rh-stage">
+        <picture>
+          <source media="(min-width: 700px)" srcSet={asset('/img/v7/radio-window-1600.webp')} />
+          <img src={asset('/img/v7/radio-window-800.webp')} alt="" className="rh-window" width={800} height={320} decoding="async" />
+        </picture>
+        <span className="rh-sky-glow" aria-hidden="true" />
+        <p className="rh-onair" aria-hidden="true"><span className="rh-onair-dot" />ON AIR</p>
+        {live && <p className="rh-live"><span aria-hidden="true" className="rh-live-dot" />Live tonight</p>}
+        <AnimatePresence initial={false} mode="popLayout">
+          <motion.div
+            key={cur.key}
+            className="rh-deer"
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: '30%', scale: 0.7 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: '18%', scale: 0.85 }}
+            transition={reducedMotion ? { duration: 0.25 } : { type: 'spring', stiffness: 260, damping: 20 }}
+          >
+            <span className="rh-waves" aria-hidden="true"><i /><i /><i /></span>
+            <span className="rh-deer-body">
+              <NextImage src={asset(`/img/reindeer-${cur.who.toLowerCase()}.webp`)} alt={`${cur.who} on the radio`} width={320} height={320} className="rh-deer-img" />
+              <span className={`rh-nose ${cur.who === 'Rudolph' ? 'red' : ''}`} style={{ left: `${nose[0]}%`, top: `${nose[1]}%` }} aria-hidden="true" />
+            </span>
+          </motion.div>
+        </AnimatePresence>
+        {busy && (
+          <div className="rh-static" role="status">
+            <span>Calling the stable…</span>
+          </div>
+        )}
+        <p className="rh-plaque">
+          <span className="rh-plaque-who">{cur.who}</span>
+          {cur.place && <span className="rh-plaque-where"> over {cur.place}</span>}
+        </p>
       </div>
-      <div aria-hidden="true" className="radio-grille mx-auto mt-3 h-5 w-2/3 rounded-full opacity-80" />
-      <ol className="mb-4 mt-3 space-y-3" aria-live="polite">
+
+      <div className="rh-console">
+        <h3 id="radio-title" className="rh-title">Reindeer radio</h3>
+        <div className="rh-controls">
+          <div className="rh-ctl">
+            <button type="button" className="rh-knob" onClick={nextStation} aria-label="Turn the dial to the next reindeer">
+              <span className="rh-knob-cap" style={{ transform: `rotate(${knob * 50}deg)` }} aria-hidden="true"><span className="rh-knob-mark" /></span>
+            </button>
+            <span className="rh-ctl-word" aria-hidden="true">Tune</span>
+          </div>
+          <div className="rh-ctl rh-ctl-big">
+            <button
+              type="button"
+              onClick={pressToTalk}
+              disabled={busy}
+              aria-label={busy ? 'Calling the stable…' : 'Call the stable for a message'}
+              className="rh-call"
+            >
+              <img src={asset('/img/v7/enamel-deer.webp')} alt="" width={200} height={200} className="rh-call-icon" />
+            </button>
+            <span className="rh-ctl-word" aria-hidden="true">{busy ? 'Calling…' : 'Call the stable'}</span>
+          </div>
+          <div className="rh-ctl rh-speaker">
+            <ReadAloud id={READ_ID} who="reindeer" text={cur.say ?? cur.text} label="Play message" className="rh-play" />
+            <span className="rh-ctl-word rh-speaker-fallback" aria-hidden="true">Listen</span>
+          </div>
+        </div>
+      </div>
+
+      <ol ref={log} className="rh-log" aria-live="polite" aria-label="Messages from the reindeer">
         <AnimatePresence initial={false}>
           {msgs.map((m) => (
             <motion.li
               key={m.key}
-              initial={reducedMotion ? false : { opacity: 0, x: -12 }}
-              animate={{ opacity: 1, x: 0 }}
+              initial={reducedMotion ? false : { opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.35 }}
-              className="flex items-start gap-3"
+              data-key={m.key}
+              className={`rh-msg ${m === cur ? 'on' : ''}`}
             >
-              <NextImage src={asset(`/img/reindeer-${m.who.toLowerCase()}.webp`)} alt="" width={56} height={56} className="h-12 w-12 shrink-0 rounded-full bg-[#0f2418] object-contain ring-2 ring-emerald-300/30" />
-              <div className="bubble min-w-0 flex-1 rounded-2xl bg-[#fdf6e3] px-3.5 py-2.5 text-[#2b1a0c] shadow-md">
-                <p className="text-sm">
-                  <span className="font-bold text-[#b3122b]">{m.who}</span>
-                  {m.place && <span className="text-[#6b4a2b]"> · over {m.place}</span>}
-                  {m.at && <span className="text-[#6b4a2b]"> · {timeIn(m.at)}</span>}
+              <button type="button" className="rh-msg-face" onClick={() => tuneTo(m.key)} aria-label={`Put ${m.who} on the radio`} aria-pressed={m === cur}>
+                <NextImage src={asset(`/img/reindeer-${m.who.toLowerCase()}.webp`)} alt="" width={96} height={96} className="h-full w-full object-contain" />
+              </button>
+              <div className="rh-bubble">
+                <p className="rh-bubble-head">
+                  <span className="rh-bubble-who">{m.who}</span>
+                  {m.place && <span className="rh-bubble-meta"> · over {m.place}</span>}
+                  {m.at && <span className="rh-bubble-meta"> · {timeIn(m.at)}</span>}
+                  {m === cur && speaking && <>{' '}<span className="rh-bubble-air" aria-hidden="true">On air</span></>}
                 </p>
-                <p className="mt-0.5 text-[15px] leading-snug">{m.text}</p>
-                {m === msgs[0] && <ReadAloud who="reindeer" text={m.say ?? m.text} label="Play message" className="-ml-1 mt-1 min-h-[36px] bg-[#1f6b3a]/10 px-3 text-[#1f6b3a] hover:bg-[#1f6b3a]/20" />}
+                <p className="rh-bubble-text">{m.text}</p>
               </div>
             </motion.li>
           ))}
         </AnimatePresence>
       </ol>
-      <button
-        type="button"
-        onClick={pressToTalk}
-        disabled={busy}
-        className="press mt-auto flex min-h-[56px] w-full items-center justify-center gap-3 rounded-2xl bg-[#c8102e] font-display text-lg font-bold text-white shadow-[inset_0_-4px_0_rgba(0,0,0,0.3)] hover:bg-[#b30d28] disabled:opacity-80"
-      >
-        <span aria-hidden="true" className={`h-3 w-3 rounded-full ${busy ? 'on-air bg-emerald-300' : 'bg-white/70'}`} />
-        {busy ? 'Calling the stable…' : 'Call the stable for a message'}
-      </button>
+      {/* A second way to the same messages (they are all in the list above for screen readers). */}
+      <div ref={moreDock} className="rh-more-dock" data-show={more || undefined} aria-hidden="true">
+        <button type="button" tabIndex={-1} className="rh-more" onClick={showMore} disabled={!more} title="More messages">
+          <NextImage src={asset(`/img/reindeer-${(msgs[1]?.who ?? 'Comet').toLowerCase()}.webp`)} alt="" width={40} height={40} className="rh-more-face" />
+          <span>More</span>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      </div>
     </section>
   );
 }

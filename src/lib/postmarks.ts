@@ -19,7 +19,7 @@ export interface PostmarkDef {
 
 export const POSTMARKS: PostmarkDef[] = [
   { id: 'letter', title: 'Letter Sent', did: 'Wrote a letter to Santa', mark: 'M3 6h18v12H3z M3 6l9 7 9-7', ink: '#b3122b' },
-  { id: 'stars', title: 'Star Finder', did: 'Found every hidden sparkle at the workshop', mark: 'M12 2.5l2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7z', ink: '#a06a00' },
+  { id: 'stars', title: 'Star Finder', did: 'Found every hidden sparkle in the North Pole village', mark: 'M12 2.5l2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7z', ink: '#a06a00' },
   { id: 'stable', title: 'Stable Helper', did: 'Fed all nine reindeer their favourite snacks', mark: 'M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z', ink: '#7a3b12' },
   { id: 'wave', title: 'Wave Hello', did: 'Waved at Santa and he waved back', mark: 'M7 21c-2-2-3-5-2.5-8l1-4c.3-1 1.6-.8 1.5.3L7 12l2.2-7c.3-1 1.8-.7 1.6.4L9.8 11l2.6-7.3c.4-1 1.8-.6 1.6.5l-1.6 7 2.5-5.5c.5-1 1.9-.4 1.6.6l-2.4 7.7 1.8-1.7c1-.9 2.3.4 1.5 1.4L13.6 21c-1.9 2-5 2-6.6 0z', ink: '#1d4f91' },
   { id: 'practice', title: 'Test Pilot', did: 'Flew a whole practice flight around the world', mark: 'M2 15c3 2 8 2 12 0l6-4 M5 15l-1 4h14l2-4 M9 11l3-6 3 6', ink: '#12613a' },

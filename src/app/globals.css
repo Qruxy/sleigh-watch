@@ -3,6 +3,13 @@
 @tailwind utilities;
 
 html { scroll-behavior: smooth; }
+
+/* No single short word left alone on a last line where a child or parent reads:
+   headings and speech bubbles are balanced, running text avoids an orphan (base layer, so a class still wins). */
+@layer base {
+  h1, h2, h3, h4, h5, h6, [class*="bubble"], [class*="caption"] { text-wrap-style: balance; }
+  p, li, figcaption, label, blockquote, dd, dt { text-wrap-style: pretty; }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* A gentle squish on press for every big button. */

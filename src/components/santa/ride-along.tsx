@@ -106,19 +106,25 @@ export function RideAlong({ name, where, reducedMotion, onClose }: Props) {
             <p className="font-display text-2xl font-bold text-white sm:text-3xl">{where}</p>
             <p className="mt-0.5 text-xs text-slate-300">A storybook painting of the view, not a camera.</p>
           </div>
-          <button type="button" autoFocus onClick={onClose} className="press min-h-[48px] shrink-0 rounded-full border border-white/30 bg-black/40 px-5 font-semibold text-white backdrop-blur hover:bg-black/60">
+          <button type="button" autoFocus onClick={onClose} className="sky-pill sky-pill-ink sky-pill-small shrink-0">
+            <img src={asset('/img/v7/enamel-globe.webp')} alt="" width={34} height={35} />
             Back to the globe
           </button>
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3 bg-[#060B16] px-4 py-4">
-        <button type="button" onClick={keep} disabled={busy} className="press min-h-[52px] rounded-full bg-amber-300 px-6 font-display text-lg font-bold text-[#1b1300] hover:bg-amber-200 disabled:opacity-60">
+        <button type="button" onClick={keep} disabled={busy} className="sky-pill sky-pill-gold disabled:opacity-60">
+          <img src={asset('/img/v7/enamel-star.webp')} alt="" width={34} height={34} />
           {busy ? 'Making your souvenir…' : 'Keep a ride souvenir'}
         </button>
         {url && (
-          <a href={url} download={`sleigh-ride${name ? `-${name.toLowerCase().replace(/[^a-z]+/g, '-')}` : ''}.png`} className="press inline-flex min-h-[52px] items-center rounded-full bg-primary px-6 font-bold text-white">
-            Download souvenir
-          </a>
+          <>
+            {/* The picture just made, so a child sees what they kept. */}
+            <img src={url} alt={`Your souvenir: ${name ? `${name} rode along with Santa` : 'I rode along with Santa'}`} className="ride-preview" />
+            <a href={url} download={`sleigh-ride${name ? `-${name.toLowerCase().replace(/[^a-z]+/g, '-')}` : ''}.png`} className="sky-pill sky-pill-red">
+              Download souvenir
+            </a>
+          </>
         )}
         {note && <p role="status" className="w-full text-center text-amber-200">{note}</p>}
       </div>

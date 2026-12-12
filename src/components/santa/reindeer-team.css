@@ -1,0 +1,348 @@
+/* The Stable, inside: lantern-lit stalls, a wooden sign for the chosen reindeer, a feed trough of snacks. */
+
+.stable2 {
+  --wood-d: #3a1f0c;
+  --wood-m: #6b3f1e;
+  --brass: #e3b35a;
+  color: #fff7e6;
+}
+
+/* Title row: enamel deer, the words, and a brass plaque counting fed reindeer. */
+.stable2-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 0 4px 14px;
+}
+.stable2-how { flex-basis: 100%; margin-top: -4px; color: rgba(255, 247, 230, 0.9); font-size: 16px; line-height: 1.4; }
+@media (min-width: 640px) { .stable2-how { margin-top: -14px; padding-left: 74px; } }
+.stable2-intro-icon { width: 44px; height: auto; flex: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
+@media (min-width: 640px) { .stable2-intro-icon { width: 60px; } }
+@media (max-width: 400px) {
+  .stable2-intro { gap: 8px 10px; }
+  .stable2-intro h3 { font-size: 22px; }
+  .stable2-plaque { flex-direction: row; gap: 5px; padding: 6px 10px; font-size: 14px; }
+  .stable2-plaque::before { content: '♥'; color: #b3122b; }
+  .stable2-pips { display: none; }
+}
+.stable2-plaque {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 14px 7px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f6d27a, #c9952f);
+  color: #3a2208;
+  font-weight: 800;
+  font-size: 15px;
+  box-shadow: 0 3px 0 #7a5418, 0 8px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.stable2-pips { display: flex; gap: 2px; font-size: 14px; line-height: 1; letter-spacing: 0; }
+.stable2-pips span { color: rgba(58, 34, 8, 0.28); transition: color 0.4s ease, transform 0.4s ease; }
+.stable2-pips span.on { color: #b3122b; text-shadow: 0 0 6px rgba(255, 120, 120, 0.6); }
+
+/* The painted stable, in a dark wooden frame with lantern light spilling out. */
+.stable2-scroll {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 22px;
+  scroll-snap-type: x proximity;
+  box-shadow: 0 0 0 6px var(--wood-d), 0 0 0 9px #8a5a2b, 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 90px rgba(255, 170, 70, 0.18);
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: #c9952f transparent;
+}
+.stable2-pano { position: relative; margin: 0 auto; width: 100%; min-width: 720px; aspect-ratio: 1942 / 809; overflow: hidden; }
+.stable2-lamp {
+  position: absolute;
+  top: 19%;
+  width: 22%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 196, 92, 0.42), rgba(255, 170, 60, 0.12) 45%, transparent 70%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.stable2-lamp.left { left: 4.5%; }
+.stable2-lamp.right { left: 95.5%; }
+.stable2-lamp.flicker { animation: stable2-flicker 3.4s ease-in-out infinite; }
+.stable2-lamp.right.flicker { animation-delay: -1.7s; }
+@keyframes stable2-flicker { 0%, 100% { opacity: 0.85; } 30% { opacity: 1; } 55% { opacity: 0.7; } 70% { opacity: 0.95; } }
+
+/* A stall: the doorway is the button; the reindeer peeks over the painted door. */
+.stable2-stall {
+  position: absolute;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 40% 40% 6px 6px / 22% 22% 6px 6px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.stable2-stall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0 rgba(255, 210, 110, 0);
+  transition: box-shadow 0.3s ease;
+  pointer-events: none;
+}
+.stable2-stall:hover::after { box-shadow: inset 0 0 26px 2px rgba(255, 200, 90, 0.35); }
+.stable2-stall.on::after { box-shadow: inset 0 0 44px 8px rgba(255, 200, 90, 0.5); }
+.stable2-stall.over::after { box-shadow: inset 0 0 0 4px #ffd76a, inset 0 0 50px 10px rgba(255, 215, 106, 0.6); }
+.stable2-stall:focus-visible { outline: 4px solid #ffd76a; outline-offset: 2px; }
+
+.stable2-fx { position: absolute; aspect-ratio: 1; pointer-events: none; }
+.stable2-ledge {
+  position: absolute;
+  width: 3.8%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.55));
+}
+
+/* Nose glow. */
+.stable2-nose {
+  position: absolute;
+  width: 26%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.stable2-nose.red { background: radial-gradient(circle, rgba(255, 80, 70, 0.95), rgba(255, 40, 40, 0.35) 35%, transparent 70%); }
+.stable2-nose.gold { background: radial-gradient(circle, rgba(255, 226, 140, 0.95), rgba(255, 190, 80, 0.35) 35%, transparent 70%); }
+
+/* Effects: the snack being munched, hearts and stars, the "no thanks" bubble. */
+.stable2-bite { position: absolute; width: 34%; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45)); }
+.stable2-bite.small { width: 30%; }
+.stable2-bite img { width: 100%; height: 100%; object-fit: contain; }
+.stable2-heart {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+  font-size: 36px;
+  line-height: 1;
+  color: #e0213c;
+  text-shadow: 0 0 10px rgba(255, 120, 120, 0.9), 0 2px 0 rgba(90, 0, 10, 0.5);
+}
+.stable2-heart.gold { color: #ffd76a; text-shadow: 0 0 12px rgba(255, 215, 106, 0.95); }
+.stable2-heart.small { font-size: 24px; }
+.stable2-nope {
+  position: absolute;
+  width: max-content;
+  translate: -50% -100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #8b1426;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: 2;
+}
+.stable2-nope::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 7px);
+  bottom: -7px;
+  border: 7px solid transparent;
+  border-bottom: 0;
+  border-top-color: #fffaf0;
+}
+.stable2-nope img { width: 30px; height: 30px; object-fit: contain; }
+.stable2-nope.small { font-size: 13px; padding-right: 9px; }
+/* On the sign: to the right of the portrait at its top, with clear space from the ring and above the name. */
+.stable2-nope.beside { left: calc(100% + 6px); top: -12px; translate: none; }
+.stable2-nope.beside::after { left: -6px; top: auto; bottom: 9px; border: 7px solid transparent; border-left: 0; border-right-color: #fffaf0; }
+@media (max-width: 359px) { .stable2-nope.beside { font-size: 13px; padding-right: 9px; } .stable2-nope.beside img { width: 24px; height: 24px; } }
+.stable2-nope.small img { width: 24px; height: 24px; }
+
+.stable2-swipe { margin: -4px 0 0; padding: 0 0 8px; text-align: center; font-size: 14px; color: rgba(255, 236, 200, 0.75); }
+
+/* The chosen reindeer's sign: parchment on a board, hung on two nails. */
+.stable2-card {
+  position: relative;
+  display: grid;
+  gap: 20px;
+  margin: 26px auto 0;
+  max-width: 1040px;
+  padding: 22px 18px 20px;
+  border-radius: 22px;
+  scroll-margin-top: 8px; /* plus the panel's scroll-padding-top (the room header) */
+  color: #3a1d0b;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.55), transparent 60%),
+    linear-gradient(180deg, #fdf3dc, #f6e3bb);
+  box-shadow: 0 0 0 5px #8a5a2b, 0 0 0 8px var(--wood-d), 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+@media (min-width: 640px) { .stable2-card { padding: 26px 26px 24px; } }
+/* Phones and tablets: one column, with the snacks right under the reindeer so both fit on screen for a drag
+   (the page order is the reading and keyboard order: reindeer, snacks, what happened, hello, about, next). */
+.stable2-card { gap: 14px; }
+.stable2-msg { margin-top: -4px; }
+.stable2-bubble::before { display: none; }
+@media (min-width: 1024px) {
+  .stable2-card { grid-template-columns: 1fr 1.1fr; grid-template-rows: auto minmax(140px, auto) auto; column-gap: 28px; row-gap: 12px; align-items: start; }
+  .stable2-head { grid-area: 1 / 1; }
+  .stable2-bubble { grid-area: 2 / 1; margin-top: 4px; }
+  .stable2-bubble::before { display: block; }
+  .stable2-quirk { grid-area: 3 / 1; }
+  .stable2-fed, .stable2-trough { grid-area: 1 / 2; }
+  .stable2-msg { grid-area: 2 / 2; margin-top: 0; }
+  .stable2-next { grid-area: 2 / 2; align-self: end; }
+}
+.stable2-nail { position: absolute; top: 10px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f3d38a, #8a5a2b 60%, #4a2a12); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+.stable2-nail.left { left: 12px; }
+.stable2-nail.right { right: 12px; }
+
+.stable2-portrait {
+  position: relative;
+  flex: none;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 60%, #fff3d0, #f0d79e 65%, #d8b471);
+  box-shadow: inset 0 -6px 12px rgba(120, 70, 20, 0.25), 0 0 0 4px #c9952f, 0 8px 16px rgba(60, 30, 5, 0.35);
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+.stable2-portrait > div { position: absolute; inset: -8% -6% 0; }
+@media (min-width: 640px) { .stable2-portrait { width: 150px; height: 150px; } }
+.stable2-portrait.over { transform: scale(1.06); box-shadow: inset 0 -6px 12px rgba(120, 70, 20, 0.25), 0 0 0 5px #ffd76a, 0 0 30px 8px rgba(255, 215, 106, 0.8); }
+.stable2-drop-hint {
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  translate: -50% 0;
+  z-index: 3;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #1f6b3a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.stable2-bubble {
+  position: relative;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #fffdf6;
+  box-shadow: 0 2px 0 rgba(201, 149, 47, 0.5), 0 6px 14px rgba(90, 50, 10, 0.15);
+}
+.stable2-bubble::before {
+  content: '';
+  position: absolute;
+  left: 44px;
+  top: -10px;
+  border: 10px solid transparent;
+  border-top: 0;
+  border-bottom-color: #fffdf6;
+}
+.stable2-hear {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 4px 18px 4px 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #2e6b47, #1f4f33);
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #123321, inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.stable2-hear:hover { background: linear-gradient(180deg, #357a52, #22593a); }
+.stable2-hear:focus-visible, .stable2-next:focus-visible, .stable2-snack:focus-visible { outline: 4px solid #1f6b3a; outline-offset: 3px; }
+.stable2-hear-face { width: 42px; height: 42px; border-radius: 50%; background: #fdf3dc; overflow: hidden; flex: none; }
+.stable2-hear-face.talk { animation: stable2-talk 0.5s ease-in-out infinite alternate; }
+@keyframes stable2-talk { from { transform: rotate(-6deg) translateY(0); } to { transform: rotate(6deg) translateY(-2px); } }
+
+/* The feed trough: three snacks on hay, each a big picture button. */
+.stable2-trough {
+  padding: 14px 12px 14px;
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(100deg, rgba(231, 189, 93, 0.35) 0 3px, rgba(185, 131, 42, 0.25) 3px 5px, rgba(240, 205, 120, 0.3) 5px 8px),
+    linear-gradient(180deg, #7a4a22, #5a3416);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.12), inset 0 -8px 16px rgba(0, 0, 0, 0.35), 0 6px 14px rgba(60, 30, 5, 0.3);
+}
+.stable2-trough-title { margin: 0 4px 10px; color: #fff3d6; line-height: 1.3; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+.stable2-snack {
+  display: flex;
+  width: 100%;
+  min-height: 112px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 18px;
+  border: 2px solid rgba(201, 149, 47, 0.6);
+  background: radial-gradient(circle at 50% 35%, #fffdf6, #f6e6c2);
+  text-align: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  box-shadow: 0 4px 0 #8a5a2b, 0 8px 14px rgba(0, 0, 0, 0.3);
+}
+.stable2-snack:hover { border-color: #ffd76a; }
+.stable2-snack.lifted { opacity: 0.35; transform: scale(0.94); }
+.stable2-snack.refused { border-color: rgba(179, 18, 43, 0.6); }
+.stable2-snack-img { width: 60px; height: 60px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25)); pointer-events: none; }
+@media (min-width: 640px) { .stable2-snack-img { width: 72px; height: 72px; } }
+
+.stable2-fed { display: flex; align-items: flex-start; gap: 14px; padding: 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 0 0 2px rgba(31, 107, 58, 0.35); }
+.stable2-bowl { position: relative; flex: none; width: 64px; height: 64px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25)); }
+.stable2-crumbs { position: absolute; inset: auto -6px -4px; height: 10px; background: radial-gradient(circle, #c9952f 0 2px, transparent 2.5px) 0 0 / 9px 8px; opacity: 0.7; }
+
+.stable2-next {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 999px;
+  background: #b3122b;
+  color: #fff;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: 0 4px 0 #6e0a1a;
+}
+.stable2-next:hover { background: #9c0f25; }
+
+/* The snack in the child's fingers. */
+.stable2-ghost {
+  position: absolute;
+  z-index: 30;
+  width: 84px;
+  height: 84px;
+  translate: -50% -60%;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.5));
+  transition: scale 0.15s ease;
+}
+.stable2-ghost.over { scale: 1.2; filter: drop-shadow(0 0 16px rgba(255, 215, 106, 0.95)); }
+.stable2-dragging, .stable2-dragging * { cursor: grabbing; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stable2-lamp.flicker, .stable2-hear-face.talk { animation: none; }
+}

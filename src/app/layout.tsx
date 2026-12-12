@@ -20,10 +20,10 @@ export const metadata: Metadata = {
     title: 'Sleigh Watch',
     description,
     type: 'website',
-    images: [{ url: asset('/img/og-card.jpg'), width: 1200, height: 630, alt: "Santa's sleigh, led by Rudolph, flying over the night side of the Earth" }],
+    images: [{ url: asset('/img/v7/share.jpg'), width: 1200, height: 630, alt: 'Santa and Pip the snowy owl welcome you to the lantern-lit village at Sleigh Watch' }],
   },
-  twitter: { card: 'summary_large_image', title: 'Sleigh Watch', description, images: [asset('/img/og-card.jpg')] },
-  icons: { icon: asset('/img/icon-star.webp') },
+  twitter: { card: 'summary_large_image', title: 'Sleigh Watch', description, images: [asset('/img/v7/share.jpg')] },
+  icons: { icon: asset('/img/v7/icon-64.png'), apple: asset('/img/v7/icon-180.png') },
 };
 
 export const viewport: Viewport = { themeColor: '#060B16', width: 'device-width', initialScale: 1 };

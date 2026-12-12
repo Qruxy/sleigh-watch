@@ -1,0 +1,791 @@
+/* The Sky: the real globe under the painted aurora sky. Three layouts:
+   - default (phones and tablets in portrait): one column; countdown or practice strip, globe, buttons, status;
+   - wide (900 px and up, 600 px tall and up): left rail, globe, right rail, buttons under the globe;
+   - short landscape (phones on their side): the globe fills the left, everything else scrolls on the right.
+   The globe has its own box; the map's zoom buttons and credits sit in that box's bottom corners, and no
+   chip or button of ours is ever inside the box (except the finish card, which is centred in it). */
+
+/* ---------- the place band: no picture of its own, the title floats over the painted sky ----------
+   It is its own row directly under the room header (whose height places.tsx publishes as --room-top), never
+   under it; the stage below reserves exactly that row (padding-top), not the header and the title again. */
+[data-place-panel='track'] { background: #050a18; }
+[data-place-panel='track'] .place-band {
+  position: absolute;
+  inset: var(--room-top, 58px) 0 auto 0;
+  z-index: 4;
+  height: 56px;
+  padding: 0 16px;
+  align-items: center;
+  background: none;
+  pointer-events: none;
+}
+[data-place-panel='track'] .place-band > * { pointer-events: auto; }
+[data-place-panel='track'] .place-band-shade { display: none; }
+[data-place-panel='track'] .place-title { white-space: nowrap; font-size: clamp(1.4rem, 3.4vw, 2.3rem); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(4, 10, 30, 0.9); }
+[data-place-panel='track'] .place-title img { width: auto; height: clamp(36px, 4.6vw, 46px); }
+[data-place-panel='track'] .place-trail { top: 30px; }
+[data-place-panel='track'] .place-body.full { padding: 0; }
+
+/* ---------- stage ---------- */
+.sky-stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: calc(100svh - var(--room-top, 58px));
+  /* 56 px title row + 12 px: under the room header the postmark badge (56 px tall) fits beside the title
+     without touching the flight strip, so it never has to land on Pause/Stop, Wave, Ride or the globe. */
+  padding: 68px 12px 40px;
+  color: #fff;
+}
+.sky-art {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: max(100svh, 640px);
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sky-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* scaled, never stretched */
+  object-position: 50% 30%;
+}
+.sky-art-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(5, 10, 24, 0.25) 0%, rgba(5, 10, 24, 0) 22%, rgba(5, 10, 24, 0) 62%, rgba(5, 10, 24, 0.7) 88%, #050a18 100%);
+}
+.sky-twinkle {
+  position: absolute;
+  inset: 0 0 45% 0;
+  background:
+    radial-gradient(1.6px 1.6px at 12% 18%, #fff, transparent 60%),
+    radial-gradient(1.4px 1.4px at 31% 9%, #fff, transparent 60%),
+    radial-gradient(2px 2px at 58% 14%, #fff8d8, transparent 60%),
+    radial-gradient(1.4px 1.4px at 77% 6%, #fff, transparent 60%),
+    radial-gradient(1.8px 1.8px at 89% 22%, #fff, transparent 60%),
+    radial-gradient(1.4px 1.4px at 44% 27%, #fff, transparent 60%);
+  animation: sky-twinkle 3.8s ease-in-out infinite;
+}
+@keyframes sky-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+.sky-left, .sky-right, .sky-deck { position: relative; z-index: 2; }
+.sky-left { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.sky-left:empty { display: none; }
+
+/* The globe's own box. Transparent, so the painting shows around the Earth. */
+.sky-globe-box {
+  scroll-margin-top: 64px;
+  position: relative;
+  z-index: 1;
+  height: clamp(320px, 58svh, 640px);
+  margin: 0 -12px;
+}
+.sky-stage[data-phase='preflight'] .sky-globe-box { height: clamp(280px, 46svh, 560px); }
+/* In a flight the box leaves room, on the first screen, for everything a child reads: the title row, the flight
+   strip, Wave and Ride side by side, the line Santa sends back after a wave (its room is kept, so the globe never
+   jumps when it arrives) and the first row of Santa's cards, whole. Practice strip ~100 px, live chip ~60 px. */
+.sky-stage[data-phase='practice'] .sky-globe-box { height: clamp(240px, calc(100svh - var(--room-top, 58px) - 476px), 640px); }
+.sky-stage[data-phase='live'] .sky-globe-box { height: clamp(240px, calc(100svh - var(--room-top, 58px) - 440px), 640px); }
+/* A short phone cannot hold all that: the globe takes the room down to just under the buttons, so the fold falls
+   between whole pieces (the cards start below it, never cut through a value). */
+@media (max-height: 740px) and (orientation: portrait) {
+  .sky-stage[data-phase='practice'] .sky-globe-box { height: clamp(220px, calc(100svh - var(--room-top, 58px) - 274px), 640px); }
+  .sky-stage[data-phase='live'] .sky-globe-box { height: clamp(220px, calc(100svh - var(--room-top, 58px) - 214px), 640px); }
+}
+/* Wider screens make room for the full finish card; phones keep the globe as it was (a slim ribbon, below). */
+@media (orientation: landscape), (min-width: 481px) and (min-height: 741px) {
+  .sky-stage[data-done='1'] .sky-globe-box { height: clamp(420px, 62svh, 640px); }
+}
+.sky-globe-box .santa-globe,
+.sky-globe-box .maplibregl-canvas-container,
+.sky-globe-box .maplibregl-map { background: transparent; }
+.sky-globe-box .maplibregl-ctrl-bottom-right,
+.sky-globe-box .maplibregl-ctrl-bottom-left { z-index: 2; }
+.sky-globe-box .maplibregl-ctrl-group button { width: 36px; height: 36px; }
+
+/* ---------- countdown card (before takeoff) ---------- */
+.sky-countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  border-radius: 22px;
+  background: rgba(6, 14, 36, 0.62);
+  border: 1px solid rgba(255, 214, 120, 0.28);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(6px);
+  text-align: center;
+}
+.sky-sleeps {
+  display: inline-block;
+  text-align: center;
+  text-wrap: balance;
+  padding: 4px 14px;
+  border-radius: 9999px;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.sky-sleeps-n { margin-right: 8px; font-size: 26px; color: #fde68a; vertical-align: -2px; }
+.sky-takeoff-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.16em; color: #cfe3ff; }
+.sky-faces { display: flex; gap: 8px; justify-content: center; }
+.sky-face { position: relative; min-width: 3.9rem; padding: 9px 6px 6px; border-radius: 1.1rem; }
+.sky-face-n { font-family: var(--font-display), system-ui, sans-serif; font-weight: 700; font-size: 1.85rem; line-height: 1; }
+.sky-face-l { margin-top: 4px; font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(253, 230, 138, 0.9); }
+
+/* Where the card is narrow (the wide layout's rail, a phone on its side) the label takes two lines on purpose:
+   'Sleigh takeoff', then 'Christmas Eve, 4:40 AM', with no dot left alone at a line's start or end. */
+@media (min-width: 900px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px) {
+  .sky-takeoff-what, .sky-takeoff-when { display: block; }
+  .sky-takeoff-dot { display: none; }
+}
+
+/* ---------- practice strip: progress ribbon + big tactile buttons ---------- */
+.sky-practice { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; }
+.sky-ribbon {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px 12px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(10, 22, 52, 0.92), rgba(6, 14, 36, 0.92));
+  border: 2px solid rgba(253, 211, 77, 0.55);
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.sky-ribbon-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 800; font-size: 14px; color: #fde68a; }
+.sky-badge { border-radius: 6px; background: #fcd34d; color: #1b1300; padding: 2px 7px; font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }
+.sky-ribbon-words { order: 3; flex-basis: 100%; min-width: 0; }
+.sky-ribbon-pct { margin-left: auto; color: #fff; font-size: 16px; }
+.sky-ribbon-note { margin-top: 6px; font-size: 12.5px; color: #dbe7ff; }
+.sky-track { position: relative; display: block; height: 10px; margin: 12px 14px 4px 4px; border-radius: 9999px; background: rgba(255, 255, 255, 0.16); }
+.sky-track-fill { position: absolute; inset: 0 auto 0 0; border-radius: 9999px; background: linear-gradient(90deg, #fcd34d, #f59e0b 60%, #d7263d); box-shadow: 0 0 10px rgba(252, 211, 77, 0.7); }
+.sky-track-sleigh {
+  position: absolute;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -19px 0 0 -14px;
+  background: url('../../../public/img/sleigh-marker-160.webp') center / contain no-repeat;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+.sky-practice-buttons { display: flex; gap: 8px; flex-shrink: 0; }
+
+.sky-round { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; background: none; border: 0; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sky-round-face {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 9999px;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.sky-round-gold .sky-round-face { color: #3a2400; background: radial-gradient(circle at 35% 28%, #fff4c2, #fcd34d 45%, #d99a12); border: 3px solid #9a6a08; box-shadow: 0 6px 0 #7a4f0a, 0 12px 22px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.7); }
+.sky-round-ink .sky-round-face { color: #fff; background: radial-gradient(circle at 35% 28%, #3b4f86, #16244e 55%, #0a1430); border: 3px solid rgba(207, 224, 255, 0.55); box-shadow: 0 6px 0 #050a18, 0 12px 22px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.25); }
+.sky-round:active .sky-round-face { transform: translateY(5px); box-shadow: 0 1px 0 #050a18, 0 4px 10px rgba(0, 0, 0, 0.5); }
+.sky-round:focus-visible { outline: none; }
+.sky-round:focus-visible .sky-round-face { outline: 3px solid #ffd76a; outline-offset: 3px; }
+.sky-round-label { font-family: var(--font-display), system-ui, sans-serif; font-weight: 700; font-size: 14px; line-height: 1.1; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); white-space: nowrap; }
+
+.sky-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px 8px 10px;
+  border-radius: 9999px;
+  background: rgba(6, 14, 36, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.05rem, 2.4vw, 1.5rem);
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.85);
+  text-align: left;
+}
+.sky-live-badge { border-radius: 6px; background: #d7263d; padding: 3px 7px; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }
+.sky-quiet { padding: 6px 14px; border-radius: 9999px; background: rgba(6, 14, 36, 0.8); font-size: 14px; font-weight: 600; color: #dbeafe; text-align: center; }
+
+.sky-follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 0 18px 0 8px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #e2334a, #b71c33);
+  border: 2px solid #ffd2d8;
+  box-shadow: 0 5px 0 #6d0f1d, 0 10px 22px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+}
+.sky-follow img { width: 40px; height: 40px; }
+
+/* ---------- buttons under the globe ---------- */
+.sky-deck { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.sky-deck-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+/* Phones: Wave and Ride side by side (two-line words), so the globe, the line Santa sends back and the first
+   row of cards all fit on the first screen. Fly it again / Practice wraps to its own row. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .sky-deck-buttons { width: 100%; max-width: 520px; flex-wrap: wrap; gap: 10px; }
+  .sky-deck-buttons > .sky-wave, .sky-deck-buttons > .sky-ride { flex: 1 1 0; min-width: 0; min-height: 68px; padding: 0 12px 0 10px; gap: 8px; font-size: 1.12rem; text-align: left; justify-content: center; }
+  .sky-deck-buttons > .sky-ride img { height: 30px; }
+  .sky-deck-buttons > .sky-pill-small { flex-basis: 100%; }
+  .sky-deck .sky-wave-msg { width: 100%; padding: 7px 12px; font-size: 0.95rem; }
+  /* The title keeps to the left, so the postmark badge has its own free spot at the right of the title row. */
+  [data-place-panel='track'] .place-band { justify-content: flex-start; }
+}
+.sky-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 0 22px;
+  border-radius: 9999px;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.1;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.sky-pill img { height: 34px; width: auto; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45)); }
+.sky-pill:focus-visible { outline: 3px solid #ffd76a; outline-offset: 4px; }
+.sky-pill-gold { color: #2a1800; background: linear-gradient(180deg, #ffe38a, #fcc93a 55%, #eaa513); border: 2px solid #fff1b8; box-shadow: 0 6px 0 #8a5a06, 0 0 30px -4px rgba(252, 211, 77, 0.75), 0 14px 26px -8px rgba(0, 0, 0, 0.7); }
+.sky-pill-red { color: #fff; background: linear-gradient(180deg, #e8384f, #b81d34); border: 2px solid #ffc2cb; box-shadow: 0 6px 0 #6d0f1d, 0 14px 26px -8px rgba(0, 0, 0, 0.7); }
+.sky-pill-ink { color: #fff; background: linear-gradient(180deg, rgba(30, 48, 96, 0.95), rgba(10, 20, 48, 0.95)); border: 2px solid rgba(207, 224, 255, 0.45); box-shadow: 0 6px 0 #040816, 0 14px 26px -8px rgba(0, 0, 0, 0.7); }
+.sky-pill:active { transform: translateY(5px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 6px 14px -6px rgba(0, 0, 0, 0.7); }
+.sky-pill:hover { filter: brightness(1.06); }
+.sky-wave { min-height: 68px; padding: 0 28px 0 20px; font-size: 1.4rem; }
+.sky-pill > span.sky-pill-words { min-width: 0; }
+.sky-pill-small { font-size: 1.05rem; min-height: 54px; }
+.sky-wave-msg {
+  max-width: 34rem;
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: #fff8e1;
+  color: #8b1426;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.7);
+  animation: sky-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sky-wave-msg.sr-only { animation: none; }
+/* Phones: the caption sits under the buttons, so a wave never moves Wave and Ride. */
+.sky-deck .sky-wave-msg { order: 2; }
+.sky-deck .sky-kept { order: 3; }
+@keyframes sky-pop { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.sky-kept { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #fde68a; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+
+/* ---------- status tiles ---------- */
+.sky-right { width: 100%; max-width: 1100px; margin: 0 auto; }
+.sky-tile { background: rgba(6, 14, 36, 0.78); border-color: rgba(255, 255, 255, 0.14); box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.9); }
+/* Phones: a little more compact, so the cards' first row (and usually the second) stays whole on the first screen. */
+@media (max-width: 639px) { .sky-tile { padding-top: 8px; padding-bottom: 8px; gap: 10px; } }
+
+/* ---------- finish card ---------- */
+.sky-done {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  margin: auto;
+  width: min(92%, 430px);
+  height: fit-content;
+  padding: 18px 18px 16px;
+  border-radius: 28px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 0%, rgba(253, 211, 77, 0.22), transparent 60%), linear-gradient(180deg, #13265a, #0a1636);
+  border: 3px solid #e8b94a;
+  box-shadow: 0 0 0 6px rgba(11, 21, 48, 0.85), 0 0 0 7px rgba(232, 185, 74, 0.45), 0 30px 60px -20px rgba(0, 0, 0, 0.9);
+}
+.sky-done-sleigh { display: block; width: 92px; height: auto; margin: -50px auto 4px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6)); }
+.sky-done-title { font-family: var(--font-display), system-ui, sans-serif; font-weight: 700; font-size: 1.8rem; line-height: 1.1; }
+.sky-done-text { margin-top: 6px; font-size: 15px; color: #dbe7ff; }
+.sky-done-stamp { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 12px; border-radius: 9999px; border: 1.5px dashed rgba(253, 211, 77, 0.8); color: #fde68a; font-size: 13px; font-weight: 800; }
+.sky-done-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 14px; }
+.sky-done-buttons .sky-pill { min-height: 54px; font-size: 1.1rem; padding: 0 18px; }
+.sky-done-close { min-height: 48px; padding: 0 10px; font-weight: 700; color: #cbd5e1; text-decoration: underline; text-underline-offset: 4px; }
+.sky-done-close:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; border-radius: 8px; }
+.sky-done-burst { position: absolute; left: 50%; top: 0; width: 0; height: 0; pointer-events: none; }
+/* Phones: a slim ribbon resting on the bottom edge of the globe's box (plan 1k #2). The globe, the parked sleigh and
+   Santa stay in view above it, Wave and Ride stay where they were under the box, and it can never reach up under the
+   countdown card. The full sentence stays for screen readers; the Sky's own Ride button stands in for the card's. */
+@media (max-width: 480px) and (orientation: portrait), (max-height: 740px) and (orientation: portrait) {
+  .sky-done {
+    inset: auto 8px 6px 8px;
+    width: auto;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+    padding: 8px 10px;
+    border-radius: 20px;
+    border-width: 2px;
+    text-align: left;
+    box-shadow: 0 0 0 3px rgba(11, 21, 48, 0.85), 0 14px 30px -12px rgba(0, 0, 0, 0.9);
+  }
+  .sky-done-sleigh { width: 46px; margin: 0; flex: 0 0 auto; }
+  .sky-done-words { flex: 1 1 9rem; min-width: 0; }
+  .sky-done-title { font-size: 1.12rem; }
+  .sky-done-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .sky-done-stamp { margin-top: 3px; padding: 1px 8px; font-size: 11px; }
+  .sky-done-stamp svg { width: 13px; height: 13px; }
+  .sky-done-buttons { flex: 0 0 auto; flex-wrap: nowrap; gap: 4px; margin-top: 0; }
+  .sky-done-buttons .sky-pill { min-height: 44px; font-size: 0.95rem; padding: 0 12px; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55); }
+  .sky-done-ride { display: none; }
+  .sky-done-close { min-height: 44px; padding: 0 6px; font-size: 0.9rem; }
+  .sky-done-burst { top: 50%; }
+  /* The map's zoom buttons and credits step up over the ribbon instead of hiding under it: by the ribbon's real
+     height (sky-place.tsx measures it into --sky-done-h; the ribbon wraps to two or three rows on phones). */
+  .sky-stage[data-done='1'] .sky-globe-box .maplibregl-ctrl-bottom-right,
+  .sky-stage[data-done='1'] .sky-globe-box .maplibregl-ctrl-bottom-left { bottom: calc(var(--sky-done-h, 60px) + 10px); }
+}
+/* Tablets in portrait: the card rests in the lower part of the globe's box, so its sleigh (which stands out above
+   the card) never lands on the workshop and its label near the top of the box. */
+@media (orientation: portrait) and (min-width: 481px) and (min-height: 741px) {
+  .sky-done { inset: auto 0 28px 0; }
+}
+/* The smallest phones (a 240 px globe box): one short row, so most of the globe and Santa's workshop stay in view. */
+@media (max-width: 380px) and (orientation: portrait) {
+  .sky-done { gap: 4px 6px; padding: 6px 8px; }
+  .sky-done-sleigh { display: none; }
+  .sky-done-words { flex: 1 1 5.5rem; }
+  .sky-done-title { font-size: 0.98rem; line-height: 1.05; }
+  .sky-done-stamp { padding: 0; border: 0; font-size: 10.5px; }
+  .sky-done-buttons .sky-pill { min-height: 44px; font-size: 0.88rem; padding: 0 10px; }
+  .sky-done-close { padding: 0 4px; font-size: 0.85rem; }
+}
+.sky-done-burst i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 25%, #ffd76a 45%, rgba(255, 215, 106, 0) 70%);
+  animation: sky-burst 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  transform: rotate(var(--a)) translateY(0);
+}
+@keyframes sky-burst { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(0.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-110px) scale(1.3); } }
+
+/* ---------- globe extras: the kept star rides along, and Santa waves back ---------- */
+.sky-keptstar {
+  position: absolute;
+  left: 8%;
+  top: 22%;
+  width: 18px;
+  height: 18px;
+  opacity: 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.8l2.9 6.4 7 .7-5.3 4.7 1.5 6.9L12 17l-6.1 3.5 1.5-6.9L2.1 8.9l7-.7z' fill='%23ffd76a' stroke='%23fff6cf' stroke-width='1'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 6px rgba(255, 214, 120, 0.95));
+  animation: sky-kept 2.2s ease-in-out infinite;
+}
+.santa-sleigh-marker[data-west='1'] .sky-keptstar { left: auto; right: 8%; }
+.santa-sleigh-marker[data-star='1'] .sky-keptstar { opacity: 1; }
+@keyframes sky-kept { 0%, 100% { transform: scale(0.85) rotate(-8deg); } 50% { transform: scale(1.15) rotate(8deg); } }
+/* With a kept star, the wake turns into a longer trail of gold star sparkles. */
+.santa-sleigh-marker[data-star='1'] .santa-wake { width: 110px; }
+.santa-sleigh-marker[data-star='1'] .santa-wake i {
+  width: 7px;
+  height: 7px;
+  background: radial-gradient(circle, #fff 0 30%, #ffd76a 50%, rgba(255, 198, 26, 0) 72%);
+  box-shadow: 0 0 10px 3px rgba(255, 214, 92, 0.85);
+  animation-name: sky-wake;
+}
+@keyframes sky-wake { 0% { transform: translate(0, 0) scale(1.3); opacity: 1; } 100% { transform: translate(-110px, 14px) scale(0.2); opacity: 0; } }
+.santa-sleigh-marker[data-waved='1']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  margin: -15px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 224, 138, 0.95);
+  box-shadow: 0 0 18px rgba(255, 214, 92, 0.9);
+  pointer-events: none;
+  animation: sky-waved 1.2s ease-out 2;
+}
+@keyframes sky-waved { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(5); opacity: 0; } }
+
+/* ---------- waiting and no-WebGL pictures ---------- */
+.sky-waiting { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 14px; color: #dbeafe; text-shadow: 0 1px 3px #000; }
+.sky-waiting-earth { width: min(46vw, 260px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(120, 170, 255, 0.45), rgba(20, 40, 90, 0.55) 60%, rgba(6, 12, 30, 0.2)); box-shadow: 0 0 60px rgba(120, 170, 255, 0.35); animation: sky-breathe 2.4s ease-in-out infinite; }
+@keyframes sky-breathe { 50% { transform: scale(1.04); box-shadow: 0 0 80px rgba(120, 170, 255, 0.5); } }
+
+.sky-fallback { position: relative; display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; }
+.sky-fallback-earth { position: relative; width: min(52vw, 46svh, 300px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, rgba(120, 170, 255, 0.35), rgba(6, 12, 30, 0) 68%); }
+.sky-fallback-earth img { width: 86%; height: auto; filter: drop-shadow(0 0 24px rgba(140, 190, 255, 0.55)); }
+.sky-fallback-orbit { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.sky-fallback-sleigh { position: absolute; left: min(15vw, 110px); top: max(-24svh, -170px); width: 92px; height: 92px; border: 0; background: none; cursor: pointer; animation: sky-fly 5s ease-in-out infinite; }
+.sky-fallback-sleigh:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; border-radius: 50%; }
+.sky-fallback-img { position: absolute; inset: 0; background: url('../../../public/img/sleigh-marker-160.webp') center / contain no-repeat; filter: drop-shadow(0 0 8px rgba(255, 214, 92, 0.7)); }
+.sky-fallback-sleigh[data-star='1']::after { content: ''; position: absolute; left: -26px; top: 46%; width: 40px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, rgba(255, 214, 120, 0), #ffd76a); box-shadow: 0 0 10px rgba(255, 214, 120, 0.9); }
+.sky-fallback-bubble { opacity: 1; left: auto; right: 0; transform: translateY(-4px); }
+.sky-fallback-note { display: flex; flex-direction: column; gap: 4px; max-width: 26rem; padding: 8px 14px; border-radius: 16px; background: rgba(6, 14, 36, 0.8); text-align: center; font-size: 13px; color: #dbe7ff; }
+.sky-fallback-note strong { font-family: var(--font-display), system-ui, sans-serif; font-size: 1.15rem; color: #fff; }
+@keyframes sky-fly { 0%, 100% { transform: translate(0, 0) rotate(-4deg); } 50% { transform: translate(-18px, -10px) rotate(3deg); } }
+
+/* ---------- wide: rails beside the globe ---------- */
+@media (min-width: 900px) and (min-height: 600px) {
+  .sky-stage {
+    display: grid;
+    grid-template-columns: clamp(220px, 22vw, 320px) minmax(0, 1fr) clamp(220px, 22vw, 320px);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: 'left globe right' 'deck deck deck';
+    gap: 10px 18px;
+    /* The stage fills the screen under the room header: title row, then globe and rails, then the buttons. */
+    height: calc(100svh - var(--room-top, 58px));
+    min-height: 560px;
+    padding: 68px 22px 18px;
+  }
+  .sky-art { height: 100%; }
+  .sky-art img { object-position: 50% 40%; }
+  .sky-left { grid-area: left; align-self: center; }
+  .sky-left .sky-practice { flex-direction: column; align-items: stretch; gap: 14px; }
+  .sky-left .sky-practice-buttons { justify-content: center; gap: 18px; }
+  .sky-left .sky-round-face { width: 76px; height: 76px; }
+  .sky-left .sky-round-label { font-size: 16px; }
+  .sky-left .sky-live { flex-direction: column; text-align: center; padding: 14px 18px; border-radius: 22px; }
+  .sky-globe-box { grid-area: globe; height: auto; min-height: 0; margin: 0; }
+  .sky-right { grid-area: right; align-self: center; }
+  .sky-right .sky-status { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .sky-right .sky-status-note { grid-column: auto; padding: 6px 10px; border-radius: 12px; background: rgba(6, 14, 36, 0.7); color: #e2e8f0; }
+  .sky-stage[data-phase='preflight'] .sky-globe-box, .sky-stage[data-phase='practice'] .sky-globe-box, .sky-stage[data-phase='live'] .sky-globe-box { height: auto; }
+  .sky-sleeps { font-size: 14px; }
+  .sky-deck { grid-area: deck; }
+  /* Wide screens: the caption sits over the buttons (the postmark badge finds its own free spot under the
+     room header beside the title). */
+  .sky-stage { padding-bottom: 22px; }
+  .sky-deck .sky-wave-msg { order: 0; }
+  .sky-faces { gap: 5px; }
+  .sky-face { min-width: 0; flex: 1; max-width: 4.6rem; padding: 8px 3px 5px; }
+  .sky-face-n { font-size: clamp(1.35rem, 2.2vw, 2.2rem); }
+  .sky-face-l { font-size: 9px; letter-spacing: 0.1em; }
+  .sky-faces { width: 100%; }
+  .sky-countdown { width: 100%; }
+}
+/* Short wide screens (900x600): the globe's box is barely taller than the finish card. A tighter card that stops
+   above the box's bottom row, so the map's (i) and zoom buttons in its corners stay free. */
+@media (min-width: 900px) and (min-height: 600px) and (max-height: 700px) {
+  .sky-done { inset: 0 0 52px 0; padding: 12px 16px 10px; }
+  .sky-done-sleigh { width: 64px; margin: -34px auto 2px; }
+  .sky-done-title { font-size: 1.5rem; }
+  .sky-done-text { margin-top: 4px; font-size: 14px; }
+  .sky-done-stamp { margin-top: 6px; }
+  .sky-done-buttons { gap: 6px 10px; margin-top: 8px; }
+  .sky-done-buttons .sky-pill { min-height: 46px; font-size: 1rem; }
+  .sky-done-close { min-height: 40px; }
+}
+@media (min-width: 1200px) and (min-height: 600px) {
+  .sky-sleeps { font-size: 15px; }
+  .sky-face-l { font-size: 10px; letter-spacing: 0.16em; }
+}
+
+/* ---------- short landscape (a phone on its side) ---------- */
+@media (orientation: landscape) and (max-height: 599px) {
+  /* The title sits at the top of the globe column, right under the room header (the globe's corner is sky there). */
+  [data-place-panel='track'] .place-band { right: auto; width: 60%; height: 48px; padding: 0 12px; justify-content: flex-start; }
+  [data-place-panel='track'] .place-title { font-size: 1.35rem; }
+  [data-place-panel='track'] .place-title img { height: 34px; }
+  .sky-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 40%);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'globe left' 'globe deck' 'globe right';
+    gap: 10px 12px;
+    padding: 0 12px 24px 0;
+    min-height: calc(100svh - var(--room-top, 50px));
+  }
+  .sky-art { position: fixed; height: 100svh; }
+  .sky-globe-box, .sky-stage[data-phase='preflight'] .sky-globe-box, .sky-stage[data-phase='practice'] .sky-globe-box, .sky-stage[data-phase='live'] .sky-globe-box { grid-area: globe; position: sticky; top: var(--room-top, 50px); height: calc(100svh - var(--room-top, 50px)); margin: 0; }
+  .sky-left { grid-area: left; padding-top: 8px; }
+  .sky-deck { grid-area: deck; }
+  .sky-stage { padding-bottom: 24px; }
+  .sky-deck .sky-wave-msg { order: 0; }
+  .sky-deck-buttons { gap: 8px; }
+  .sky-pill { min-height: 52px; font-size: 1.05rem; padding: 0 16px; }
+  .sky-wave { min-height: 56px; font-size: 1.15rem; }
+  .sky-right { grid-area: right; }
+  /* The finish card sits under the title row (48 px), never on 'The Sky'. */
+  .sky-done { inset: 48px 0 0 0; width: min(94%, 400px); padding: 10px 14px; }
+  .sky-done-sleigh { width: 52px; margin: 0 auto 2px; }
+  .sky-done-title { font-size: 1.45rem; }
+  .sky-done-text { margin-top: 4px; font-size: 13px; line-height: 1.35; }
+  .sky-done-stamp { margin-top: 6px; }
+  .sky-done-buttons { gap: 6px 8px; margin-top: 8px; }
+  .sky-done-buttons .sky-pill { min-height: 46px; font-size: 1rem; padding: 0 14px; }
+  .sky-done-close { min-height: 40px; }
+  /* Two narrow columns of tiles: a smaller picture and value, so a town name wraps between words, never inside one. */
+  .sky-right .sky-tile { gap: 8px; padding: 8px 10px; }
+  .sky-right .sky-tile > img { width: 30px; height: 30px; }
+  .sky-right .sky-tile-v { font-size: 15px; }
+  .sky-right .sky-tile-v-small { font-size: 13px; }
+  .sky-right .sky-tile p { letter-spacing: 0.04em; }
+  .sky-faces { gap: 6px; }
+  .sky-face { min-width: 3.4rem; }
+  .sky-face-n { font-size: 1.6rem; }
+}
+
+
+/* ---------- small phones ---------- */
+@media (max-width: 380px) {
+  .sky-stage { padding-left: 8px; padding-right: 8px; }
+  .sky-globe-box { margin: 0 -8px; }
+  .sky-faces { gap: 5px; }
+  .sky-face { min-width: 3.3rem; }
+  .sky-face-n { font-size: 1.55rem; }
+  .sky-sleeps { font-size: 13.5px; }
+  .sky-round { min-width: 58px; }
+  .sky-round-face { width: 58px; height: 58px; }
+  .sky-pill { padding: 0 16px; font-size: 1.08rem; }
+  .sky-wave { font-size: 1.22rem; padding: 0 20px 0 14px; }
+  .sky-deck-buttons > .sky-wave, .sky-deck-buttons > .sky-ride { font-size: 1rem; padding: 0 8px; gap: 6px; }
+  .sky-deck-buttons > .sky-ride img { height: 26px; }
+  [data-place-panel='track'] .place-band { padding: 0 12px; }
+  .sky-stage[data-phase='preflight'] .sky-globe-box { height: clamp(240px, 40svh, 560px); }
+  .sky-takeoff-label { font-size: 10px; letter-spacing: 0.1em; }
+  .sky-countdown { padding: 8px 8px 10px; }
+  .sky-ribbon { padding: 8px 10px 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-twinkle, .sky-keptstar, .sky-done-burst, .sky-waiting-earth, .sky-fallback-sleigh, .sky-wave-msg,
+  .santa-sleigh-marker[data-waved='1']::after { animation: none !important; }
+  .sky-pill, .sky-round-face { transition: none; }
+}
+
+/* ---------- the ride along (souvenir) ---------- */
+.ride-preview { height: 64px; width: auto; border-radius: 10px; border: 3px solid #fdf3dc; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6); transform: rotate(-3deg); }
+
+/* Santa's answer is never hidden behind the workshop: a talking sleigh comes to the front. */
+.santa-sleigh-marker[data-hoho='1'] { z-index: 3; }
+/* Zoomed in close (Fly to my home), the map shows as a rounded window, not a hard square. */
+.sky-globe-box .santa-globe { border-radius: 28px; overflow: hidden; }
+/* In flight the camera comes in close and the Earth is bigger than its box: the box would cut it flat on its
+   sides. Instead the picture of the Earth fades softly into the painted sky in a round window (the largest
+   circle the box holds). Only the map picture is masked: the sleigh, Santa waving, his bubble, the zoom
+   buttons and the credits stay whole. The flight veil picture wears the same window, so they match. */
+.sky-stage[data-phase='practice'] .sky-globe-box .maplibregl-canvas,
+.sky-stage[data-phase='live'] .sky-globe-box .maplibregl-canvas,
+.globe-veil[data-flying='1'] {
+  -webkit-mask-image: radial-gradient(circle closest-side at 50% 50%, #000 80%, rgba(0, 0, 0, 0.55) 91%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side at 50% 50%, #000 80%, rgba(0, 0, 0, 0.55) 91%, transparent 100%);
+}
+
+/* ---------- the globe warming up: a picture of this same globe until the real one has its pictures ----------
+   The picture was rendered from the real globe in a 390 px wide phone box (the zoom is set by the box's short
+   side, so 100cqmin is the same scale in every box). Flight: the sleigh flies at the centre, as it will. */
+.globe-veil { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: 28px; container-type: size; pointer-events: none; }
+.globe-veil-earth { position: absolute; left: 50%; top: 50%; width: 100cqmin; transform: translate(-50%, -50%); }
+.globe-veil[data-flying='0'] .globe-veil-earth { width: 100.5cqmin; }
+.globe-veil-earth img { display: block; width: 100%; height: auto; }
+/* Later in the night the veil is a plain night Earth (globe-veil.tsx), no country to contradict the live chip. It
+   fills the same round window as the flight picture. */
+.globe-veil[data-neutral='1'] .globe-veil-earth { width: 100cqmax; }
+/* The workshop and the home pin fade at that window's edge too (santa-globe.tsx sets --edge as the map moves). */
+.sky-globe-box .santa-workshop { filter: opacity(var(--edge, 1)); }
+/* With the Pole near the top of the box the picture reaches above it: its roofs fade in from the box's top edge
+   (santa-globe.tsx sets --ws-cut, how far it reaches above), never sliced flat there. */
+/* The art's box grows by 40 px each way (same picture, same place) so its glow and shadow sit inside the mask,
+   never cut into a hard rectangle at the art's sides. */
+/* The label hangs a little below the workshop's box: it is paint only, so a tap just under the workshop
+   (Santa's parked sleigh) reaches the sleigh. Taps on the workshop itself still open it. */
+.sky-globe-box .santa-workshop .ws-label { pointer-events: none; }
+.sky-globe-box .santa-workshop[data-cut='1'] .ws-art {
+  /* The grown box is paint only: taps go to the workshop's own box, never 40 px around it. */
+  pointer-events: none;
+  inset: -40px;
+  padding: 40px;
+  background-origin: content-box;
+  -webkit-mask-image: linear-gradient(180deg, transparent calc(var(--ws-cut, 0px) + 40px), #000 calc(var(--ws-cut, 0px) + 68px));
+  mask-image: linear-gradient(180deg, transparent calc(var(--ws-cut, 0px) + 40px), #000 calc(var(--ws-cut, 0px) + 68px));
+}
+.sky-globe-box .santa-home-pin { filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6)) opacity(var(--edge, 1)); }
+/* The flight picture fades into the sky in the same round window as the real globe (see above). */
+.globe-veil-sleigh {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
+  background: url('../../../public/img/sleigh-marker-160.webp') center / contain no-repeat;
+  filter: drop-shadow(0 0 8px rgba(255, 214, 92, 0.75));
+  animation: sky-veil-bob 1.6s ease-in-out infinite;
+}
+.globe-veil-sleigh::before {
+  content: '';
+  position: absolute;
+  right: 62%;
+  top: 44%;
+  width: 70px;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(255, 214, 120, 0), rgba(255, 232, 160, 0.95));
+  box-shadow: 0 0 10px rgba(255, 214, 120, 0.8);
+}
+@keyframes sky-veil-bob { 0%, 100% { transform: translate(-3px, 2px) rotate(-3deg); } 50% { transform: translate(3px, -4px) rotate(3deg); } }
+.sky-globe-box .santa-globe { transition: opacity 0.6s ease; }
+.sky-globe-box .santa-globe[data-painted='0'] { opacity: 0; }
+
+/* ---------- Santa waves back from the sleigh ----------
+   Lives inside the sleigh marker (so it travels with the sleigh in flight): Santa leans out on the sleigh's
+   left with his green mitten up, his bubble above on the right. The camera keeps the sleigh low in the box
+   while he waves, so both have room. Never takes a tap; gone after about five seconds. */
+.santa-sleigh-marker[data-waved='1'] { z-index: 4; }
+.santa-sleigh-marker .sky-santa-wave { display: none; }
+.santa-sleigh-marker[data-waved='1'] .sky-santa-wave { display: block; }
+.sky-santa-wave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  animation: sky-santa-leave 0.45s ease-in 4.3s forwards;
+}
+.sky-santa-wave-img {
+  position: absolute;
+  right: 6px;
+  bottom: -18px;
+  width: 132px;
+  max-width: none;
+  height: auto;
+  transform-origin: 70% 100%;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 14px rgba(255, 214, 120, 0.55));
+  animation: sky-santa-rise 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both, sky-santa-hello 0.5s ease-in-out 0.5s 6 alternate;
+}
+.sky-santa-wave-glow {
+  position: absolute;
+  right: -10px;
+  bottom: -30px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 120, 0.5), rgba(255, 214, 120, 0) 66%);
+  animation: sky-santa-glow 1.2s ease-in-out 3;
+}
+.sky-santa-wave-bubble {
+  position: absolute;
+  left: -16px;
+  bottom: 104px;
+  width: max-content;
+  max-width: 13rem;
+  padding: 7px 14px;
+  border-radius: 18px;
+  background: #fff8e1;
+  border: 3px solid #e8b94a;
+  color: #8b1426;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  white-space: normal;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.75);
+  transform-origin: 0% 100%;
+  animation: sky-santa-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both;
+}
+.sky-santa-wave-bubble::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  bottom: -12px;
+  border: 8px solid transparent;
+  border-top: 10px solid #e8b94a;
+  border-left-width: 4px;
+}
+.sky-santa-wave-sparks { position: absolute; left: -26px; top: -76px; width: 0; height: 0; }
+.sky-santa-wave-sparks i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 25%, #ffd76a 45%, rgba(255, 215, 106, 0) 70%);
+  transform: rotate(calc(var(--i) * 60deg - 60deg)) translateY(0);
+  animation: sky-santa-spark 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.5s + var(--i) * 0.05s) 2 both;
+}
+/* Parked at the workshop, the sleigh takes a little loop off the runway while Santa waves. */
+.santa-sleigh-marker[data-waved='1'][data-flying='0'] .santa-bank { animation: sky-sleigh-loop 2.2s ease-in-out 0.15s 2; }
+@keyframes sky-sleigh-loop {
+  0%, 100% { transform: none; }
+  25% { transform: translate(14px, -22px) rotate(-14deg); }
+  50% { transform: translate(40px, -34px) rotate(10deg); }
+  75% { transform: translate(18px, -14px) rotate(-6deg); }
+}
+/* The room Santa and his bubble take while he waves: a tap there stays with the sleigh, and it counts as a
+   control, so the postmark badge never lands on the wave answer. */
+.sky-santa-wave-zone { position: absolute; left: -150px; top: -156px; width: 360px; height: 180px; pointer-events: auto; }
+@media (min-width: 900px) and (min-height: 600px) { .sky-santa-wave-zone { left: -172px; top: -180px; width: 410px; height: 204px; } }
+@keyframes sky-santa-rise { 0% { opacity: 0; transform: translateY(30%) scale(0.5); } 100% { opacity: 1; transform: none; } }
+@keyframes sky-santa-leave { to { opacity: 0; } }
+@keyframes sky-santa-hello { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes sky-santa-glow { 50% { opacity: 0.55; transform: scale(1.08); } }
+@keyframes sky-santa-pop { 0% { opacity: 0; transform: scale(0.4); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes sky-santa-spark { 0% { opacity: 1; transform: rotate(calc(var(--i) * 60deg - 60deg)) translateY(0) scale(0.4); } 100% { opacity: 0; transform: rotate(calc(var(--i) * 60deg - 60deg)) translateY(-60px) scale(1.2); } }
+/* Phones (upright or on their side): Santa's picture and bubble often land where the workshop's name is: the
+   name steps aside while he waves. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 599px) {
+  .santa-globe .ws-label { transition: opacity 0.2s ease; }
+  .santa-globe:has(.santa-sleigh-marker[data-waved='1']) .ws-label { opacity: 0; }
+}
+/* Narrow phones: the bubble sits a little further left and smaller, so it never runs off the screen's edge. */
+@media (max-width: 380px) {
+  .sky-santa-wave-bubble { left: -58px; font-size: 1rem; padding: 6px 12px; }
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .sky-santa-wave-img { width: 156px; }
+  .sky-santa-wave-glow { width: 200px; height: 200px; }
+  .sky-santa-wave-bubble { bottom: 124px; font-size: 1.3rem; max-width: 16rem; }
+  .sky-santa-wave-sparks { top: -92px; }
+}
+/* No WebGL: Santa leans in beside the painted Earth, and the "can't spin" note steps aside meanwhile. */
+.sky-santa-wave-fb { left: 46%; top: 58%; z-index: 4; }
+/* While Santa's wave picture shows, the note steps aside visually (still read out: opacity, not display). */
+.sky-fallback[data-waving='1'] .sky-fallback-note,
+.sky-fallback:has(.sky-santa-wave) .sky-fallback-note { opacity: 0; transition: opacity 0.2s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .globe-veil-sleigh { animation: none; }
+  .sky-santa-wave, .sky-santa-wave *, .santa-sleigh-marker[data-waved='1'] .santa-bank { animation: none !important; }
+}
+
+/* ---------- the launch curtain (santa-page.tsx): the night sky the instant the moon is tapped ----------
+   Under the place panels (z 35), over the village; gone in about a second, once the Sky has opened over it. */
+.sky-launch { position: fixed; inset: 0; z-index: 34; overflow: hidden; pointer-events: none; background: #050a18; animation: sky-launch 1.4s ease-out both; }
+.sky-launch img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.sky-launch-sleigh {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  background: url('../../../public/img/sleigh-marker-160.webp') center / contain no-repeat;
+  filter: drop-shadow(0 0 12px rgba(255, 214, 92, 0.85));
+  animation: sky-launch-sleigh 1.1s cubic-bezier(0.3, 0.6, 0.4, 1) both;
+}
+.sky-launch-sleigh::before {
+  content: '';
+  position: absolute;
+  right: 60%;
+  top: 46%;
+  width: 140px;
+  height: 5px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, rgba(255, 214, 120, 0), rgba(255, 232, 160, 0.95));
+  box-shadow: 0 0 12px rgba(255, 214, 120, 0.85);
+}
+@keyframes sky-launch { 0% { opacity: 0.7; } 8% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sky-launch-sleigh { 0% { transform: translate(-34vw, 18vh) rotate(-14deg) scale(0.8); } 100% { transform: translate(30vw, -26vh) rotate(-8deg) scale(1.05); } }
+.sky-launch[data-calm='1'] { animation: none; }

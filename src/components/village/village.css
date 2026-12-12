@@ -1,0 +1,1058 @@
+/* The village stage: one painted plate covering the screen, and everything placed on it in % of the plate. */
+
+.vstage {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 300px;
+  width: 100%;
+  overflow: hidden;
+  /* clip, not just hidden: a hidden box still scrolls when focus lands on something past its edge
+     (tapping Santa, whose snowbank reaches below the screen, slid the whole village up 15 px). */
+  overflow: clip;
+  container-type: size;
+  /* Sky above the painting when the frame leaves some (4:3 and 16:10 screens): the painting's own top colour, a few stars. */
+  background:
+    radial-gradient(1.5px 1.5px at 12% 30px, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1.2px 1.2px at 31% 70px, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.6px 1.6px at 58% 22px, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1.2px 1.2px at 77% 96px, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1.4px 1.4px at 91% 48px, rgba(255, 255, 255, 0.8), transparent),
+    linear-gradient(180deg, #060b33 0, #0f1769 var(--sky-gap, 0px), #0b1430 100%);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* A short portrait window can scroll a little past the village doors. Leave
+   enough snow for all the controls and keep the same artwork as the phone. */
+@media (max-width: 549px) and (orientation: portrait) {
+  .vstage { min-height: max(568px, 144vw); }
+}
+
+.vplate {
+  --a: 2;
+  /* Mirror frameFor and ESSENTIAL in lib/village/frame.ts before the first JS
+     measurement. Otherwise the village jumps down by a fifth of a tablet screen.
+     After measurement the actual frame overrides the dimensions inline. */
+  --v-head: 68px;
+  --v-span-x: 0.87;
+  --v-span-y: 0.79;
+  --v-mid-x: 0.485;
+  --v-top: 0.04;
+  --v-cover: max(100cqw, 100cqh * var(--a));
+  --plate-w: max(100cqw, min(var(--v-cover), 100cqw / var(--v-span-x), (100cqh - var(--v-head)) * var(--a) / var(--v-span-y)));
+  --plate-h: calc(var(--plate-w) / var(--a));
+  position: absolute;
+  width: var(--plate-w);
+  height: var(--plate-h);
+  left: clamp(100cqw - var(--plate-w), 50cqw - var(--plate-w) * var(--v-mid-x), 0px);
+  top: max(100cqh - var(--plate-h), var(--v-head) - var(--v-top) * var(--plate-h));
+  background-image: var(--wide-1x);
+  background-image: image-set(var(--wide-1x) 1x, var(--wide-2x) 2x);
+  background-size: 100% 100%;
+  transform-origin: var(--zx, 50%) var(--zy, 50%);
+  transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1), filter 0.7s ease;
+}
+@media (max-width: 639px) { .vplate { --v-head: 60px; } }
+@media (orientation: landscape) and (max-height: 519px) { .vplate { --v-head: 6px; } }
+/* Wide plate on big screens (the tall-plate rules below win up to 5/6 or a short portrait window, the same choice as frame.ts plateFor). */
+@media (min-width: 1240px) {
+  .vplate { background-image: var(--wide-2x); }
+}
+@media (max-aspect-ratio: 5/6), (max-width: 549px) and (orientation: portrait) {
+  .vplate {
+    --a: calc(941 / 1672);
+    --v-span-x: 0.82;
+    --v-span-y: 0.6;
+    --v-mid-x: 0.5;
+    --v-top: 0.07;
+    background-image: var(--phone-1x);
+    background-image: image-set(var(--phone-1x) 1x, var(--phone-2x) 2x);
+  }
+}
+@media (max-aspect-ratio: 5/6) and (min-width: 700px) {
+  .vplate { background-image: var(--phone-2x); }
+}
+
+/* Glide into a place: the painting leans toward the tapped point. */
+.v-away .vplate { transform: scale(1.35); filter: blur(2px) brightness(0.92); }
+
+/* Positioned things. Wide values by default, phone values in portrait. */
+.vp { position: absolute; left: var(--wl); top: var(--wt); width: var(--ww); height: var(--wh); }
+.va { position: absolute; left: var(--wl); bottom: var(--wb); width: var(--ww); }
+.vpt { position: absolute; left: var(--wx); top: var(--wy); width: 0; height: 0; }
+.only-phone { display: none !important; }
+@media (max-aspect-ratio: 5/6), (max-width: 549px) and (orientation: portrait) {
+  .vp { left: var(--pl); top: var(--pt); width: var(--pw); height: var(--ph); }
+  .va { left: var(--pl); bottom: var(--pb); width: var(--pw); }
+  .vpt { left: var(--px); top: var(--py); }
+  .only-phone { display: block !important; }
+  .only-wide { display: none !important; }
+}
+
+/* ---------- hotspots ---------- */
+
+.vspot {
+  position: absolute;
+  display: block;
+  border-radius: 1.25rem;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+.vspot.round { border-radius: 9999px; }
+.vspot:focus-visible,
+.vbadge:focus-visible,
+.v-santa-btn:focus-visible,
+.v-pip-btn:focus-visible,
+.v-jar:focus-visible,
+.v-orn:focus-visible {
+  outline: 3px solid #ffd76a;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 7px rgba(6, 11, 22, 0.55);
+}
+@media (hover: hover) {
+  .vspot:not(.v-snowspot):hover { background: radial-gradient(closest-side, rgba(255, 214, 120, 0.16), rgba(255, 214, 120, 0) 100%); }
+}
+.vspot.v-glow { animation: v-glow 1.1s ease-in-out 4; }
+@keyframes v-glow {
+  0%, 100% { background: radial-gradient(closest-side, rgba(255, 214, 120, 0), rgba(255, 214, 120, 0)); }
+  50% { background: radial-gradient(closest-side, rgba(255, 220, 130, 0.42), rgba(255, 214, 120, 0) 100%); }
+}
+
+/* ---------- Santa ---------- */
+
+.v-santa { pointer-events: none; }
+.v-santa-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  pointer-events: auto;
+  border-radius: 45% 45% 0 0;
+  transform-origin: 50% 100%;
+}
+.v-santa-img { display: block; width: 100%; height: auto; pointer-events: none; filter: drop-shadow(0 0 24px rgba(255, 196, 90, 0.22)); }
+.v-breathe { animation: v-breathe 4.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes v-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012) translateY(-0.4%); } }
+.v-bank {
+  position: absolute;
+  left: -38%;
+  width: 176%;
+  bottom: -14%;
+  max-width: none;
+  pointer-events: none;
+}
+.v-lantern-glow {
+  position: absolute;
+  width: 34%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 214, 120, 0.55), rgba(255, 170, 60, 0.18) 55%, rgba(255, 170, 60, 0) 100%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: v-flicker 2.6s ease-in-out infinite;
+}
+@keyframes v-flicker {
+  0%, 100% { opacity: 0.85; transform: translate(-50%, -50%) scale(1); }
+  30% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+  55% { opacity: 0.78; transform: translate(-50%, -50%) scale(0.98); }
+  80% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.02); }
+}
+.v-bubble {
+  position: absolute;
+  z-index: 6;
+  max-width: min(260px, 70vw);
+  padding: 0.6rem 1rem;
+  border-radius: 1.4rem;
+  background: #fff8e6;
+  color: #7a1426;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.05rem, 2.4vw, 1.5rem);
+  line-height: 1.15;
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.6), 0 0 0 3px rgba(255, 214, 120, 0.7);
+  pointer-events: none;
+  white-space: normal;
+}
+.v-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -11px;
+  left: var(--tail, 30%);
+  width: 22px; height: 22px;
+  background: #fff8e6;
+  transform: rotate(45deg);
+  border-radius: 3px;
+  box-shadow: 3px 3px 0 0 rgba(255, 214, 120, 0.7);
+}
+.v-bubble small { display: block; font-size: 0.72em; color: #9a5b10; }
+
+/* Christmas Eve: Santa's spot holds his lantern, left glowing on the snow. */
+.v-eve-lantern { display: block; width: 100%; cursor: pointer; pointer-events: auto; transform-origin: 50% 100%; }
+.v-eve-lantern img { display: block; width: 100%; height: auto; pointer-events: none; filter: drop-shadow(0 0 30px rgba(255, 200, 90, 0.55)); }
+
+/* ---------- Pip ---------- */
+
+.v-pip { position: absolute; width: 0; height: 0; z-index: 5; pointer-events: none; }
+.v-pip-btn {
+  position: absolute;
+  bottom: 0;
+  width: calc(var(--plate-w) * var(--pip-w) / 100);
+  left: calc(var(--plate-w) * var(--pip-w) / -200);
+  cursor: pointer;
+  pointer-events: auto;
+  border-radius: 40%;
+}
+.v-pip-btn img { display: block; width: 100%; height: auto; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(4, 8, 24, 0.5)); }
+.v-pip-idle { animation: v-pip-bob 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes v-pip-bob {
+  0%, 62%, 100% { transform: translateY(0) scale(1, 1); }
+  70% { transform: translateY(0) scale(1.06, 0.92); }
+  78% { transform: translateY(-14%) scale(0.96, 1.05); }
+  86% { transform: translateY(0) scale(1.04, 0.95); }
+  92% { transform: translateY(0) scale(1, 1); }
+}
+.v-pip-air { position: absolute; bottom: 0; pointer-events: none; }
+.v-pip-air img { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 8px rgba(4, 8, 24, 0.45)); }
+
+/* ---------- ambient life ---------- */
+
+.v-amb { position: absolute; inset: 0; pointer-events: none; }
+.v-dot {
+  position: absolute;
+  width: calc(var(--plate-w) * var(--dot));
+  height: calc(var(--plate-w) * var(--dot));
+  margin: calc(var(--plate-w) * var(--dot) / -2) 0 0 calc(var(--plate-w) * var(--dot) / -2);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 0 22%, var(--c, #ffd76a) 45%, rgba(255, 200, 90, 0) 100%);
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  animation: v-twinkle var(--tw, 2.8s) ease-in-out infinite;
+  animation-delay: var(--td, 0s);
+}
+@keyframes v-twinkle { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 0.85; transform: scale(1.1); } }
+.v-lit .v-dot { opacity: 0.9; animation-name: v-twinkle-lit; }
+@keyframes v-twinkle-lit { 0%, 100% { opacity: 0.7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.25); } }
+/* The ripple: each bulb flares as the wave reaches it, then settles lit. */
+.v-ripple .v-dot { animation: v-dot-wake 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both, v-twinkle-lit var(--tw, 2.8s) ease-in-out infinite; animation-delay: var(--d, 0ms), calc(var(--d, 0ms) + 900ms); }
+@keyframes v-dot-wake {
+  0% { opacity: 0.3; transform: scale(0.6); }
+  35% { opacity: 1; transform: scale(2.6); }
+  100% { opacity: 0.9; transform: scale(1); }
+}
+
+.v-win {
+  position: absolute;
+  border-radius: 40%;
+  background: radial-gradient(closest-side, rgba(255, 206, 110, 0.75), rgba(255, 170, 60, 0.25) 60%, rgba(255, 170, 60, 0) 100%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.v-lit .v-win { opacity: 0.55; animation: v-win-flicker 5s ease-in-out infinite; animation-delay: var(--td, 0s); }
+@keyframes v-win-flicker { 0%, 100% { opacity: 0.5; } 40% { opacity: 0.68; } 70% { opacity: 0.46; } }
+.v-ripple .v-win { animation: v-win-wake 1.2s ease-out both, v-win-flicker 5s ease-in-out infinite; animation-delay: var(--d, 0ms), calc(var(--d, 0ms) + 1200ms); }
+@keyframes v-win-wake { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0.55; } }
+
+.v-lamp {
+  position: absolute;
+  width: calc(var(--plate-w) * 0.05);
+  height: calc(var(--plate-w) * 0.05);
+  margin: calc(var(--plate-w) * -0.025) 0 0 calc(var(--plate-w) * -0.025);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 210, 120, 0.55), rgba(255, 170, 60, 0) 100%);
+  mix-blend-mode: screen;
+  animation: v-lamp 3.4s ease-in-out infinite;
+  animation-delay: var(--td, 0s);
+}
+@media (max-aspect-ratio: 5/6), (max-width: 549px) and (orientation: portrait) { .v-lamp { width: calc(var(--plate-w) * 0.12); height: calc(var(--plate-w) * 0.12); margin: calc(var(--plate-w) * -0.06) 0 0 calc(var(--plate-w) * -0.06); } }
+@keyframes v-lamp { 0%, 100% { opacity: 0.6; } 25% { opacity: 0.9; } 50% { opacity: 0.55; } 75% { opacity: 0.8; } }
+
+.v-smoke { position: absolute; width: 0; height: 0; }
+.v-smoke i {
+  position: absolute;
+  left: calc(var(--plate-w) * -0.012);
+  top: calc(var(--plate-w) * -0.02);
+  width: calc(var(--plate-w) * 0.024);
+  height: calc(var(--plate-w) * 0.03);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(235, 240, 255, 0.55), rgba(235, 240, 255, 0));
+  filter: blur(2px);
+  opacity: 0;
+  animation: v-smoke 7.5s ease-out infinite;
+}
+@media (max-aspect-ratio: 5/6), (max-width: 549px) and (orientation: portrait) { .v-smoke i { width: calc(var(--plate-w) * 0.05); height: calc(var(--plate-w) * 0.06); left: calc(var(--plate-w) * -0.025); top: calc(var(--plate-w) * -0.04); } }
+.v-smoke i:nth-child(2) { animation-delay: 2.5s; }
+.v-smoke i:nth-child(3) { animation-delay: 5s; }
+@keyframes v-smoke {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  15% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate(60%, -420%) scale(2.6); }
+}
+
+.v-aurora {
+  position: absolute;
+  background:
+    radial-gradient(60% 55% at 22% 60%, rgba(70, 230, 190, 0.5), rgba(70, 230, 190, 0) 70%),
+    radial-gradient(50% 50% at 62% 45%, rgba(80, 200, 255, 0.35), rgba(80, 200, 255, 0) 70%),
+    radial-gradient(45% 50% at 86% 62%, rgba(90, 240, 170, 0.45), rgba(90, 240, 170, 0) 70%);
+  mix-blend-mode: screen;
+  filter: blur(14px);
+  opacity: 0.22;
+  animation: v-aurora 11s ease-in-out infinite alternate;
+}
+@keyframes v-aurora {
+  0% { opacity: 0.12; transform: translateX(-2%) scaleY(0.92); }
+  50% { opacity: 0.34; transform: translateX(1%) scaleY(1.05); }
+  100% { opacity: 0.18; transform: translateX(3%) scaleY(0.96); }
+}
+
+.v-star {
+  position: absolute;
+  width: calc(var(--plate-w) * 0.016);
+  height: calc(var(--plate-w) * 0.016);
+  margin: calc(var(--plate-w) * -0.008) 0 0 calc(var(--plate-w) * -0.008);
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0) 0 46%, #fff 50%, rgba(255, 255, 255, 0) 54% 100%),
+    linear-gradient(0deg, rgba(255, 255, 255, 0) 0 46%, #fff 50%, rgba(255, 255, 255, 0) 54% 100%);
+  border-radius: 50%;
+  opacity: 0.4;
+  animation: v-star 3.6s ease-in-out infinite;
+  animation-delay: var(--td, 0s);
+}
+@media (max-aspect-ratio: 5/6), (max-width: 549px) and (orientation: portrait) { .v-star { width: calc(var(--plate-w) * 0.04); height: calc(var(--plate-w) * 0.04); margin: calc(var(--plate-w) * -0.02) 0 0 calc(var(--plate-w) * -0.02); } }
+.v-star-hush {
+  position: absolute;
+  width: calc(var(--plate-w) * 0.024);
+  height: calc(var(--plate-w) * 0.024);
+  margin: calc(var(--plate-w) * -0.012) 0 0 calc(var(--plate-w) * -0.012);
+  border-radius: 50%;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  pointer-events: none;
+}
+@media (max-aspect-ratio: 5/6), (max-width: 549px) and (orientation: portrait) { .v-star-hush { width: calc(var(--plate-w) * 0.06); height: calc(var(--plate-w) * 0.06); margin: calc(var(--plate-w) * -0.03) 0 0 calc(var(--plate-w) * -0.03); } }
+@keyframes v-star { 0%, 100% { opacity: 0.15; transform: scale(0.6) rotate(0deg); } 50% { opacity: 0.95; transform: scale(1.15) rotate(20deg); } }
+
+/* The tree star: a soft halo, a flare when touched. */
+.v-star-halo {
+  position: absolute;
+  width: calc(var(--plate-w) * 0.07);
+  height: calc(var(--plate-w) * 0.07);
+  margin: calc(var(--plate-w) * -0.035) 0 0 calc(var(--plate-w) * -0.035);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 236, 160, 0.6), rgba(255, 210, 90, 0.18) 55%, rgba(255, 210, 90, 0) 100%);
+  mix-blend-mode: screen;
+  animation: v-halo 3s ease-in-out infinite;
+}
+@media (max-aspect-ratio: 5/6), (max-width: 549px) and (orientation: portrait) { .v-star-halo { width: calc(var(--plate-w) * 0.16); height: calc(var(--plate-w) * 0.16); margin: calc(var(--plate-w) * -0.08) 0 0 calc(var(--plate-w) * -0.08); } }
+@keyframes v-halo { 0%, 100% { opacity: 0.55; transform: scale(0.92); } 50% { opacity: 0.95; transform: scale(1.08); } }
+.v-lit .v-star-halo { animation-duration: 1.8s; }
+
+.v-moon-halo {
+  position: absolute;
+  inset: -30%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 244, 200, 0.32), rgba(255, 244, 200, 0) 100%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: v-halo 5s ease-in-out infinite;
+}
+
+/* Falling snow: two depths of soft flakes, moved by transform only. */
+.v-snow {
+  position: absolute;
+  left: 0; right: 0;
+  top: -100%;
+  height: 200%;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2.6px 2.6px at 20px 30px, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)),
+    radial-gradient(2px 2px at 90px 120px, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0)),
+    radial-gradient(3px 3px at 150px 60px, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0)),
+    radial-gradient(1.8px 1.8px at 60px 170px, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0)),
+    radial-gradient(2.4px 2.4px at 180px 190px, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0));
+  background-size: 210px 210px;
+  animation: v-fall 22s linear infinite;
+  opacity: 0.8;
+}
+.v-snow.far { background-size: 140px 140px; opacity: 0.45; animation-duration: 34s; filter: blur(0.6px); }
+.v-snow.near { background-size: 320px 320px; animation-duration: 15s; opacity: 0.9; }
+@keyframes v-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-3%, 50%, 0); } }
+
+/* Christmas Eve: the sleigh crossing the sky with a gold trail. */
+.v-eve-sleigh { position: absolute; top: 9%; left: 0; width: clamp(120px, 18vw, 260px); pointer-events: none; animation: v-eve-fly 18s linear infinite; }
+.v-eve-sleigh img { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 18px rgba(255, 214, 120, 0.7)); }
+.v-eve-sleigh::before {
+  content: '';
+  position: absolute;
+  right: 88%; top: 55%;
+  width: 70vw; height: 3px;
+  background: linear-gradient(90deg, rgba(255, 214, 120, 0), rgba(255, 214, 120, 0.85));
+  border-radius: 3px;
+  filter: blur(1px);
+}
+@keyframes v-eve-fly {
+  0% { transform: translate(-40vw, 30px) rotate(-6deg); }
+  100% { transform: translate(130vw, -20px) rotate(-10deg); }
+}
+
+/* Bedtime: the lights soften and nothing moves. The painting itself is never dimmed. */
+.v-bed .v-dot, .v-bed .v-win, .v-bed .v-lamp { opacity: 0.25 !important; }
+.v-bed .v-amb *, .v-bed .v-snow, .v-bed .v-pip-idle, .v-bed .v-breathe, .v-bed .v-lantern-glow, .v-bed .v-orn, .v-bed .v-moon-halo { animation: none !important; }
+/* Bedtime: every loop and wake stops (ripples, glows, hops, the jar); a tap answers with a soft fade, as under reduced motion. */
+.vstage.v-bed *, .vstage.v-bed *::before, .vstage.v-bed *::after { animation: none !important; }
+.vstage.v-bed .v-fx > *, .vstage.v-bed .v-fx > * > * { animation: v-fade 1s ease-out forwards !important; }
+.v-away .v-amb *, .v-away .v-snow, .v-away .v-pip-idle, .v-away .v-breathe, .v-away .v-lantern-glow, .v-away .v-orn, .v-away .v-moon-halo, .v-away .v-eve-sleigh { animation-play-state: paused !important; }
+
+/* ---------- effects at the touch point ---------- */
+
+.v-fx { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 8; }
+.v-burst {
+  position: absolute;
+  left: -48px; top: -48px;
+  width: 96px; height: 96px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 228, 150, 0.95);
+  box-shadow: 0 0 22px rgba(255, 214, 120, 0.9), inset 0 0 14px rgba(255, 214, 120, 0.7);
+  animation: v-burst 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes v-burst { 0% { transform: scale(0.15); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+.v-spark {
+  position: absolute;
+  left: -5px; top: -5px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, var(--c, #ffd76a) 50%, rgba(255, 214, 120, 0));
+  animation: v-spark 0.9s cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
+}
+@keyframes v-spark { 0% { transform: translate(0, 0) scale(1.4); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }
+.v-shock {
+  position: absolute;
+  left: -50px; top: -50px;
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 236, 170, 0.9);
+  box-shadow: 0 0 30px rgba(255, 214, 120, 0.6);
+  animation: v-shock 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes v-shock { 0% { transform: scale(0.2); opacity: 1; } 100% { transform: scale(14); opacity: 0; } }
+.v-flare {
+  position: absolute;
+  left: -120px; top: -120px;
+  width: 240px; height: 240px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(255, 255, 240, 1), rgba(255, 230, 140, 0.75) 25%, rgba(255, 200, 80, 0) 70%),
+    conic-gradient(from 0deg, rgba(255, 240, 180, 0) 0 8%, rgba(255, 240, 180, 0.6) 10%, rgba(255, 240, 180, 0) 12% 33%, rgba(255, 240, 180, 0.6) 35%, rgba(255, 240, 180, 0) 37% 58%, rgba(255, 240, 180, 0.6) 60%, rgba(255, 240, 180, 0) 62% 83%, rgba(255, 240, 180, 0.6) 85%, rgba(255, 240, 180, 0) 87%);
+  mix-blend-mode: screen;
+  animation: v-flare 1.5s ease-out forwards;
+}
+@keyframes v-flare { 0% { transform: scale(0.2) rotate(0deg); opacity: 0; } 18% { transform: scale(1.15) rotate(20deg); opacity: 1; } 100% { transform: scale(0.7) rotate(60deg); opacity: 0; } }
+.v-door {
+  position: absolute;
+  left: -90px; top: -110px;
+  width: 180px; height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 220, 140, 0.95), rgba(255, 170, 60, 0.45) 50%, rgba(255, 170, 60, 0) 100%);
+  mix-blend-mode: screen;
+  animation: v-door 0.9s ease-out forwards;
+}
+@keyframes v-door { 0% { transform: scale(0.3); opacity: 0; } 40% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1.5); opacity: 0.9; } }
+.v-nose {
+  position: absolute;
+  left: -14px; top: -14px;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff2f0, #ff3b3b 45%, rgba(255, 40, 40, 0) 100%);
+  box-shadow: 0 0 26px 10px rgba(255, 50, 50, 0.6);
+  animation: v-nose 0.45s ease-in-out 3 alternate;
+}
+@keyframes v-nose { from { opacity: 0.2; transform: scale(0.7); } to { opacity: 1; transform: scale(1.2); } }
+.v-puff i {
+  position: absolute;
+  left: -16px; top: -16px;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(220, 230, 255, 0.4) 60%, rgba(255, 255, 255, 0));
+  animation: v-puff 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes v-puff { 0% { transform: translate(0, 0) scale(0.4); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.6); opacity: 0; } }
+.v-print {
+  position: absolute;
+  width: 11px; height: 17px;
+  border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(closest-side, rgba(70, 90, 160, 0.55), rgba(70, 90, 160, 0.15) 80%, rgba(70, 90, 160, 0));
+  animation: v-print 6s ease-in forwards;
+}
+@keyframes v-print { 0% { opacity: 0; transform: scale(0.5); } 8% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+.v-sleigh-sil {
+  position: absolute;
+  left: -40px; top: -20px;
+  width: 80px;
+  animation: v-sil 1.3s ease-in-out forwards;
+}
+.v-sleigh-sil img { display: block; width: 100%; height: auto; filter: brightness(0) drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
+@keyframes v-sil { 0% { transform: translate(-140px, 30px) rotate(-8deg); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(140px, -40px) rotate(-14deg); opacity: 0; } }
+.v-bloom {
+  position: absolute;
+  left: -110px; top: -110px;
+  width: 220px; height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 240, 190, 0.95), rgba(255, 190, 80, 0.5) 40%, rgba(255, 170, 60, 0) 100%);
+  mix-blend-mode: screen;
+  animation: v-bloom 1.3s ease-out forwards;
+}
+@keyframes v-bloom { 0% { transform: scale(0.2); opacity: 0; } 25% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+.v-flystar { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; z-index: 9; pointer-events: none; filter: drop-shadow(0 0 8px rgba(255, 220, 120, 0.95)); }
+
+/* ---------- picture buttons, words and keepsakes ---------- */
+
+/* Picture buttons standing on the snow: an enamel picture and its word, tactile (they press in and spring back). */
+.vbadge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  cursor: pointer;
+  border-radius: 1rem;
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.vbadge img {
+  display: block;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 5px rgba(4, 8, 24, 0.55)) drop-shadow(0 0 10px rgba(255, 214, 120, 0.22));
+}
+.vbadge:active { transform: translateY(3px) scale(0.94); }
+@media (hover: hover) { .vbadge:hover img { filter: drop-shadow(0 6px 5px rgba(4, 8, 24, 0.55)) drop-shadow(0 0 16px rgba(255, 220, 130, 0.75)); } }
+.vbadge.v-glow { animation: v-badge-hop 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) 3; }
+@keyframes v-badge-hop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-14%) scale(1.08); }
+}
+/* The invitation to fly: the sleigh bobs in the sky with a soft gold trail. */
+.v-fly img { animation: v-fly-bob 3.4s ease-in-out infinite; }
+.v-fly::before {
+  content: '';
+  position: absolute;
+  left: -18%; top: 26%;
+  width: 46%; height: 18%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 214, 120, 0.55), rgba(255, 214, 120, 0));
+  filter: blur(3px);
+  pointer-events: none;
+}
+@keyframes v-fly-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-7%) rotate(2deg); } }
+
+/* A short word on a cream paper tag: legible for grown-ups and children over the painting, no dark box on it. */
+.v-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 8px 3px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #fffaf0, #f6e6c4);
+  border: 1.5px solid #c8861c;
+  box-shadow: 0 2px 0 rgba(122, 79, 10, 0.55), 0 4px 10px rgba(4, 8, 24, 0.45);
+  color: #7a1426;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: var(--tag-font, 14px);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.v-tag.two { white-space: normal; text-align: center; max-width: 100%; }
+.v-house-tag { pointer-events: auto; cursor: pointer; justify-content: center; }
+.v-house-tag.team { color: #1d5236; }
+.v-live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #e0263c; box-shadow: 0 0 6px #ff4d5e; }
+
+/* Today's ornament on the tree: a real glass bauble with its date, and the word "Calendar" beside it. */
+.v-orn { display: block; cursor: pointer; transform-origin: 50% 0; border-radius: 9999px; }
+.v-orn img { display: block; width: 100%; height: auto; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 8px rgba(255, 220, 140, 0.35)); }
+.v-orn-n {
+  position: absolute; left: 0; right: 0; top: 57%;
+  transform: translateY(-50%);
+  text-align: center;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  color: #fff;
+  font-size: calc(var(--orn-px, 48px) * 0.36);
+  line-height: 1;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.v-orn-tag { position: absolute; top: 62%; }
+.v-orn.tag-right .v-orn-tag { left: 92%; }
+.v-orn.tag-below .v-orn-tag { top: 100%; left: 50%; transform: translateX(-50%); margin-top: 6px; }
+.v-orn { animation: v-sway 5s ease-in-out infinite; }
+@keyframes v-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+
+/* The moon (or, when the frame crops it, its button in the visible sky). */
+.v-moonspot { display: block; }
+
+/* The first magic: soft rings breathing out of the real tree star until it is touched. */
+.v-star-cue { z-index: 2; pointer-events: none; }
+.v-star-cue i, .v-star-cue b {
+  position: absolute;
+  left: calc(var(--plate-w) * -0.035); top: calc(var(--plate-w) * -0.035);
+  width: calc(var(--plate-w) * 0.07); height: calc(var(--plate-w) * 0.07);
+  border-radius: 50%;
+}
+@media (max-aspect-ratio: 5/6), (max-width: 549px) and (orientation: portrait) {
+  .v-star-cue i, .v-star-cue b { left: calc(var(--plate-w) * -0.09); top: calc(var(--plate-w) * -0.09); width: calc(var(--plate-w) * 0.18); height: calc(var(--plate-w) * 0.18); }
+}
+.v-star-cue i { border: 2.5px solid rgba(255, 236, 170, 0.9); box-shadow: 0 0 14px rgba(255, 214, 120, 0.8); opacity: 0; animation: v-cue 2.6s ease-out infinite; }
+.v-star-cue i + i { animation-delay: 1.3s; }
+.v-star-cue b { background: radial-gradient(closest-side, rgba(255, 246, 200, 0.75), rgba(255, 214, 120, 0.25) 55%, rgba(255, 214, 120, 0)); mix-blend-mode: screen; animation: v-halo 2.6s ease-in-out infinite; }
+@keyframes v-cue { 0% { transform: scale(0.55); opacity: 0.95; } 100% { transform: scale(1.9); opacity: 0; } }
+.v-star-cue.still i:first-child { opacity: 0.85; transform: scale(1.15); }
+
+/* Pip glances up at the star now and then (until it is first touched). */
+.v-pip-glance { animation: v-pip-glance 4.2s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes v-pip-glance {
+  0%, 48%, 100% { transform: translateY(0) rotate(0) scale(1, 1); }
+  56% { transform: translateY(0) rotate(9deg) scale(1.04, 0.95); }
+  64% { transform: translateY(-12%) rotate(12deg) scale(0.97, 1.04); }
+  74%, 86% { transform: translateY(0) rotate(10deg); }
+}
+
+/* Christmas Eve: the tree star beams up into the sky. */
+.v-beam { z-index: 1; pointer-events: none; }
+.v-beam::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--plate-w) * -0.022);
+  bottom: 0;
+  width: calc(var(--plate-w) * 0.044);
+  height: calc(var(--plate-h) * 0.4);
+  background: linear-gradient(0deg, rgba(255, 236, 160, 0.7), rgba(255, 236, 160, 0.18) 55%, rgba(255, 236, 160, 0));
+  filter: blur(6px);
+  mix-blend-mode: screen;
+  border-radius: 50% 50% 0 0;
+  animation: v-beam 3.2s ease-in-out infinite;
+}
+@media (max-aspect-ratio: 5/6), (max-width: 549px) and (orientation: portrait) { .v-beam::before { left: calc(var(--plate-w) * -0.05); width: calc(var(--plate-w) * 0.1); } }
+@keyframes v-beam { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+
+/* Bedtime: sleepy z z z over the roofs (still, like everything at bedtime). */
+.v-zzz {
+  position: absolute;
+  z-index: 2;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  color: #e9eeff;
+  font-size: calc(var(--plate-w) * 0.016);
+  text-shadow: 0 0 10px rgba(190, 210, 255, 0.85);
+  pointer-events: none;
+}
+@media (max-aspect-ratio: 5/6), (max-width: 549px) and (orientation: portrait) { .v-zzz { font-size: calc(var(--plate-w) * 0.045); } }
+.v-zzz b { font-size: 1.3em; position: relative; top: -0.5em; margin-left: 0.1em; }
+.v-zzz i { font-style: normal; font-size: 1.65em; position: relative; top: -1.2em; margin-left: 0.1em; }
+
+/* The hidden sparkles: gold four-point stars a child can actually spot, each a 48 px button. */
+.v-sparkle { position: absolute; border-radius: 50%; cursor: pointer; }
+.v-sparkle::before {
+  content: '';
+  position: absolute; inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 160, 0.6), rgba(255, 214, 92, 0) 70%);
+  animation: v-spk-halo 2.4s ease-in-out infinite;
+  animation-delay: inherit;
+}
+.v-sparkle-glint {
+  position: absolute; left: 50%; top: 50%;
+  width: 58%; height: 58%;
+  transform: translate(-50%, -50%);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  background: #fff3b0;
+  box-shadow: inset 0 0 6px 2px #ffc61a;
+  filter: drop-shadow(0 0 6px rgba(255, 214, 92, 0.95));
+  animation: v-spk 3.2s ease-in-out infinite;
+  animation-delay: inherit;
+}
+@keyframes v-spk-halo { 0%, 100% { transform: scale(0.7); opacity: 0.5; } 50% { transform: scale(1.25); opacity: 1; } }
+@keyframes v-spk { 0%, 60%, 100% { transform: translate(-50%, -50%) scale(0.75) rotate(0); } 75% { transform: translate(-50%, -50%) scale(1.25) rotate(45deg); } 88% { transform: translate(-50%, -50%) scale(0.9) rotate(80deg); } }
+.v-sparkle.got::before { animation: none; opacity: 0.9; transform: scale(1.15); background: radial-gradient(circle, rgba(255, 214, 92, 0.85), rgba(255, 214, 92, 0) 70%); }
+.v-sparkle.got .v-sparkle-glint { animation: none; transform: translate(-50%, -50%) scale(1.15); }
+.v-sparkle:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
+
+/* The star jar (painted): the count on the glass, caught stars resting inside, live sparks. */
+.v-jar {
+  position: absolute;
+  z-index: 7;
+  display: block;
+  cursor: pointer;
+  border-radius: 1rem;
+  padding: 0;
+}
+.v-jar-img { display: block; width: 100%; height: auto; pointer-events: none; filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.5)); }
+.v-jar-in { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 320 / 331; pointer-events: none; overflow: hidden; border-radius: 0 0 28% 28%; }
+.v-jar-glow {
+  position: absolute; left: 12%; right: 12%; top: 34%; bottom: 8%;
+  border-radius: 30%;
+  background: radial-gradient(closest-side, rgba(255, 214, 106, 0.55), rgba(255, 214, 106, 0));
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.v-jar.has .v-jar-glow { opacity: 1; animation: v-jar-glow 3s ease-in-out infinite; }
+@keyframes v-jar-glow { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+.v-jar-star { position: absolute; height: auto; filter: drop-shadow(0 0 3px rgba(255, 214, 106, 0.9)); }
+.v-jar-spark {
+  position: absolute;
+  width: 9%; aspect-ratio: 1;
+  margin: -4.5% 0 0 -4.5%;
+  background: radial-gradient(closest-side, #fff, #ffe9a0 40%, rgba(255, 214, 106, 0));
+  border-radius: 50%;
+  animation: v-jar-spark 2.8s ease-in-out infinite;
+}
+@keyframes v-jar-spark {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  25% { opacity: 1; transform: translate(4px, -10%) scale(1.1); }
+  70% { opacity: 0.8; transform: translate(-3px, -38%) scale(0.8); }
+  100% { opacity: 0; transform: translate(2px, -60%) scale(0.3); }
+}
+.v-jar-n {
+  position: absolute;
+  left: 0; right: 0;
+  top: 44%;
+  text-align: center;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: calc(var(--jar-w, 72px) * 0.34);
+  line-height: 1;
+  color: #fff3c4;
+  text-shadow: 0 2px 0 #6b3a06, 0 0 10px rgba(255, 214, 106, 0.8);
+  pointer-events: none;
+}
+.v-jar-word {
+  display: block;
+  margin: 2px auto 0;
+  width: max-content;
+  max-width: 140%;
+  padding: 1px 7px 2px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #fffaf0, #f6e6c4);
+  border: 1.5px solid #c8861c;
+  color: #7a1426;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 1.1;
+  box-shadow: 0 3px 8px rgba(4, 8, 24, 0.45);
+  pointer-events: none;
+}
+.v-jar.hunting .v-jar-word { background: #ffd76a; color: #4a2a00; }
+
+/* ---------- the sky board: sleeps, the takeoff plaque, the moods, goodnight, the hunt ---------- */
+
+.v-board {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  pointer-events: none;
+}
+.v-board > * { pointer-events: auto; }
+
+.v-sleeps { display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.v-sleeps-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 0.4em;
+  margin: 0;
+  text-align: center;
+}
+.v-sleeps-n {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(2.6rem, 7vh, 4.6rem);
+  line-height: 0.9;
+  background: linear-gradient(180deg, #fff6cf 0%, #ffd76a 45%, #e59a1f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(107, 58, 6, 0.85);
+  filter: drop-shadow(0 3px 0 rgba(60, 30, 4, 0.55)) drop-shadow(0 0 16px rgba(255, 214, 120, 0.45));
+  transform: rotate(-4deg);
+}
+.v-sleeps-words {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.15rem, 2.6vh, 1.6rem);
+  line-height: 1.1;
+  color: #fff8e6;
+  text-shadow: 0 2px 0 rgba(6, 11, 40, 0.8), 0 0 12px rgba(6, 11, 40, 0.9), 0 0 2px #000;
+}
+.v-sleeps-rows { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.v-sleeps-row { display: flex; gap: 4px; }
+.v-sleeps-row svg { width: var(--moon-px, 24px); height: var(--moon-px, 24px); filter: drop-shadow(0 0 4px rgba(255, 230, 150, 0.55)); }
+
+/* The takeoff plaque: brass rim, two bolts, three little enamel tiles. */
+.v-plaque {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 18px 7px;
+  border-radius: 14px;
+  background: radial-gradient(120% 140% at 50% 0%, #1d2f66, #0b1533 72%);
+  box-shadow: inset 0 0 0 2px #e8b94a, inset 0 0 0 4px rgba(11, 21, 48, 0.9), inset 0 0 0 5px rgba(232, 185, 74, 0.45), 0 8px 20px -6px rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+.v-plaque-bolt { position: absolute; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2c0, #c8861c 60%, #6b4206); }
+.v-plaque-bolt.l { left: 7px; }
+.v-plaque-bolt.r { right: 7px; }
+.v-plaque-head { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #ffd76a; }
+.v-plaque-tiles { display: flex; gap: 6px; }
+.v-plaque-tile { display: grid; justify-items: center; min-width: 46px; padding: 2px 6px 3px; border-radius: 9px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(232, 185, 74, 0.5); }
+.v-plaque-tile b { font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
+.v-plaque-tile i { font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #ffe3a0; }
+.v-plaque-when { font-size: 12.5px; font-weight: 700; color: #e6eeff; text-align: center; }
+.v-plaque-when > span { display: inline-block; white-space: nowrap; }
+/* 'your time' stays one piece with the time it belongs to, at a size a grown-up can read. */
+.v-plaque-when small { font-size: 12px; font-weight: 700; color: #d7e2fb; white-space: nowrap; }
+/* Little room (phones): the words sit beside the big number on two lines; the plaque is smaller. */
+.v-board.narrow .v-sleeps-line { flex-wrap: nowrap; align-items: center; gap: 0 0.35em; }
+.v-board.narrow .v-sleeps-words { max-width: 6.2em; text-align: left; font-size: clamp(1.05rem, 2.5vh, 1.4rem); }
+.v-board.narrow .v-sleeps-n { font-size: clamp(2.5rem, 6.6vh, 3.9rem); }
+.v-board.narrow .v-plaque { padding: 5px 14px 6px; gap: 2px; }
+.v-board.narrow .v-plaque-head { font-size: 10px; }
+.v-board.narrow .v-plaque-tile { min-width: 40px; padding: 1px 5px 2px; }
+.v-board.narrow .v-plaque-tile b { font-size: 18px; }
+.v-board.narrow .v-plaque-tile i { font-size: 9.5px; }
+.v-board.narrow .v-plaque-when { font-size: 11.5px; }
+/* A phone on its side: two compact rows, the sleeps (number, words, moons) and the plaque on one line. */
+.v-board.short { gap: 4px; }
+.v-board.short .v-sleeps { flex-direction: row; align-items: center; gap: 8px; }
+.v-board.short .v-sleeps-line { flex-wrap: nowrap; align-items: center; }
+.v-board.short .v-sleeps-n { font-size: 2.1rem; }
+.v-board.short .v-sleeps-words { font-size: 0.95rem; max-width: 6.4em; text-align: left; }
+.v-board.short .v-plaque { grid-template-columns: auto auto; column-gap: 10px; align-items: center; padding: 3px 14px 4px; }
+.v-board.short .v-plaque-head { display: none; }
+.v-board.short .v-plaque-tile { min-width: 36px; padding: 0 5px 1px; }
+.v-board.short .v-plaque-tile b { font-size: 15px; }
+.v-board.short .v-plaque-tile i { font-size: 9px; }
+.v-board.short .v-plaque-when { font-size: 11.5px; max-width: 11em; text-align: center; }
+.v-board.short .v-plaque-when small { font-size: 11.5px; }
+
+/* Christmas Eve and after: the same plaque, a different message. */
+.v-mood-plaque {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 20px 9px;
+  border-radius: 16px;
+  background: radial-gradient(120% 140% at 50% 0%, #1d2f66, #0b1533 72%);
+  box-shadow: inset 0 0 0 2px #e8b94a, inset 0 0 0 4px rgba(11, 21, 48, 0.9), 0 8px 22px -6px rgba(0, 0, 0, 0.75);
+  text-align: center;
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+.v-mood-plaque.eve { box-shadow: inset 0 0 0 2px #ff6b7a, inset 0 0 0 4px rgba(11, 21, 48, 0.9), 0 0 26px -2px rgba(255, 90, 110, 0.55), 0 8px 22px -6px rgba(0, 0, 0, 0.75); }
+.v-mood-title { margin: 0; font-size: clamp(1.25rem, 3vh, 1.75rem); font-weight: 700; color: #fff; line-height: 1.1; }
+.v-mood-sub { margin: 0; font-size: 13.5px; font-weight: 700; color: #ffe3a0; }
+.v-live { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 6px; background: #d7263d; color: #fff; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.v-live i { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: v-live 1.2s ease-in-out infinite; }
+@keyframes v-live { 50% { opacity: 0.25; } }
+
+/* Bedtime: a small card, so the sky stays the sky. */
+.v-goodnight {
+  width: 21rem;
+  max-width: 100%;
+  padding: 8px 14px 9px;
+  border-radius: 16px;
+  border: 1px solid rgba(252, 211, 77, 0.5);
+  background: rgba(11, 26, 58, 0.84);
+  color: #fef3c7;
+  text-align: center;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.v-goodnight-title { margin: 0 0 2px; font-family: var(--font-display), system-ui, sans-serif; font-weight: 700; font-size: 1.15rem; color: #fff; }
+.v-board.short .v-goodnight { width: min(60vw, 26rem); padding: 5px 12px 6px; }
+
+/* The hunt's board. */
+.v-hunt {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 14px 10px;
+  border-radius: 16px;
+  background: radial-gradient(120% 140% at 50% 0%, #1d2f66, #0b1533 72%);
+  box-shadow: inset 0 0 0 2px #e8b94a, 0 8px 22px -6px rgba(0, 0, 0, 0.75);
+  text-align: center;
+  font-family: var(--font-display), system-ui, sans-serif;
+  max-width: min(86vw, 24rem);
+}
+.v-hunt-title { margin: 0; font-size: 1.15rem; font-weight: 700; color: #fff; }
+.v-hunt-dots { margin: 0; display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: #ffe3a0; }
+.v-hunt-dots i { width: 14px; height: 14px; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); background: rgba(255, 255, 255, 0.25); }
+.v-hunt-dots i.got { background: #ffd76a; filter: drop-shadow(0 0 4px #ffd76a); }
+.v-hunt-said { margin: 0; padding: 3px 10px; border-radius: 10px; background: #fff8e6; color: #8b1426; font-size: 14px; font-weight: 700; }
+.v-hunt-actions { display: flex; gap: 6px; }
+.v-hunt-btn { min-height: 44px; min-width: 48px; padding: 0 14px; border-radius: 9999px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(8, 19, 41, 0.85); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+.v-hunt-btn.gold { background: #fcd34d; border-color: #c8861c; color: #1b1300; }
+.v-hunt-btn:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
+.v-board.short .v-hunt { grid-auto-flow: column; align-items: center; gap: 10px; padding: 5px 12px; }
+
+/* A short landscape screen: the header's buttons sit beside the wordmark, so the moon keeps the top right. */
+@media (orientation: landscape) and (max-height: 519px) {
+  .site-head-row { justify-content: flex-start; }
+  .site-wordmark svg { height: 40px; }
+  .site-controls button > span:not([aria-hidden]) { display: none; }
+}
+
+/* Reduced motion: no loops at all (events are fades, set in the component). */
+@media (prefers-reduced-motion: reduce) {
+  .vstage *, .vstage *::before, .vstage *::after { animation: none !important; }
+  .vplate { transition: opacity 0.3s ease; }
+  .v-away .vplate { transform: none; filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vstage .v-fx > *, .vstage .v-fx > * > * { animation: v-fade 1s ease-out forwards !important; }
+}
+@keyframes v-fade { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- places (full-screen interiors over the village) ---------- */
+
+.place-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  --room-top: 58px;
+  /* Anything scrolled into view (an anchor, focus, scrollIntoView) stops 12 px below the room header. */
+  scroll-padding-top: calc(var(--room-top) + 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #060b16;
+  will-change: transform, opacity;
+}
+.place-band {
+  position: relative;
+  height: clamp(170px, 30vh, 280px);
+  background-image: var(--band-l);
+  background-image: image-set(var(--band-s) 1x, var(--band-l) 2x);
+  background-size: cover;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 16px 14px;
+}
+@media (max-width: 700px) {
+  /* Phones: the whole 2:1 painting shows, side props included. */
+  .place-band { height: max(150px, 50vw); padding: 0 12px 10px; align-items: flex-end; }
+}
+.place-band-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 11, 22, 0.35) 0%, rgba(6, 11, 22, 0) 28%, rgba(6, 11, 22, 0) 55%, rgba(6, 11, 22, 0.9) 100%);
+  pointer-events: none;
+}
+/* The room header (places.tsx RoomBar): Home at the left, the bell and the grown-up switch at the right. */
+.room-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 58px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) 6px calc(10px + env(safe-area-inset-left, 0px));
+  background: linear-gradient(180deg, #060b16 0%, #0a1630 100%);
+  border-bottom: 1px solid rgba(232, 185, 74, 0.5);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.room-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 3px 14px 3px 5px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #fff8e6, #f3dfb0 60%, #d9b36a);
+  border: 2px solid #c8861c;
+  box-shadow: 0 3px 0 #7a4f0a, 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+  color: #5a2a06;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.room-home img { width: 34px; height: auto; }
+.room-home:active { transform: translateY(3px); box-shadow: 0 0 0 #7a4f0a, 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.7); }
+.room-home:focus-visible { outline: 3px solid #ffd76a; outline-offset: 3px; }
+.room-controls { display: flex; flex-shrink: 0; align-items: center; gap: 8px; }
+@media (max-width: 340px) { .room-home { padding-right: 10px; } .room-bar { gap: 6px; } }
+@media (orientation: landscape) and (max-height: 519px) {
+  .room-bar { min-height: 50px; padding-top: calc(3px + env(safe-area-inset-top, 0px)); padding-bottom: 3px; }
+  .place-band { height: 118px; }
+}
+.place-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.7rem, 4.6vw, 3rem);
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 18px rgba(0, 0, 0, 0.6);
+}
+.place-title img { width: clamp(40px, 7vw, 60px); height: auto; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5)); }
+.place-trail { position: absolute; left: 0; top: 40%; pointer-events: none; filter: drop-shadow(0 0 10px rgba(255, 214, 120, 0.95)); }
+.place-trail::after {
+  content: '';
+  position: absolute;
+  right: 80%;
+  top: 45%;
+  width: 120px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(255, 214, 120, 0), rgba(255, 214, 120, 0.9));
+}
+.place-body { max-width: 1240px; margin: 0 auto; padding: 24px 16px 96px; }
+.place-body.full { max-width: none; padding: 0 0 96px; }
+
+/* The site header floats over the village; an open place has its own room header (RoomBar), so the
+   floating one steps aside. visibility (not only opacity) also takes it out of the keyboard order. */
+html[data-place] .site-head { visibility: hidden; }
+html[data-place] .site-head * { visibility: hidden !important; }
+
+/* The keyboard Places menu (site-chrome): never taller than the screen; two columns on a short landscape screen. */
+.site-places-list { display: flex; flex-direction: column; gap: 4px; }
+.site-places:focus-within { max-height: calc(100dvh - 76px); overflow-y: auto; max-width: calc(100vw - 16px); }
+@media (orientation: landscape) and (max-height: 519px) {
+  .site-places:focus-within { top: 52px !important; max-height: calc(100dvh - 58px); }
+  .site-places-list { display: grid; grid-template-columns: repeat(2, minmax(0, auto)); gap: 2px 8px; }
+}
+
+/* Behind an open place (.v-away) and in a hidden tab (.v-hidden) nothing in the village keeps animating. */
+.vstage.v-away *, .vstage.v-away *::before, .vstage.v-away *::after,
+.vstage.v-hidden *, .vstage.v-hidden *::before, .vstage.v-hidden *::after { animation-play-state: paused !important; }
+
+/* Santa's snowbank (and the snow) reach a little below the screen by design: focusing them (a tap does)
+   must not scroll the page to show that last strip, or the whole village slides up. */
+.vstage .v-santa-btn, .vstage .v-eve-lantern, .vstage .v-snowspot { scroll-margin-bottom: -64px; }

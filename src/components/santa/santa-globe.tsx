@@ -44,6 +44,14 @@ export interface SantaGlobeProps {
   /** Bump to make Santa wave back with `waveLine` (the Wave at Santa button). */
   waveSignal?: number;
   waveLine?: string;
+  /** The sleigh says `waveLine` in its own bubble on a wave (off when the Sky shows Santa waving in person). */
+  waveSays?: boolean;
+  /** Stars the child kept in the village star jar: one rides along as a sparkle trail. */
+  keptStars?: number;
+  /** A short "where is Santa" line for the painted fallback when the device cannot draw the globe. */
+  fallbackLine?: string;
+  /** Called once the globe shows real pictures (or the painted no-WebGL stand-in): the Sky lifts its veil. */
+  onPainted?: () => void;
 }
 
 const emptyFC = (): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: [] });
@@ -52,13 +60,23 @@ const emptyFC = (): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', f
 const POLE_VIEW: [number, number] = [-20, 73];
 /** Where the parked sleigh waits: on the runway beside the workshop. */
 const PARKED: [number, number] = [38, 83.2];
-/** Fill the frame: a big globe on desktop, the whole Earth on a phone. */
-function zoomFor(width: number, phase: SantaState['phase']): number {
-  const base = width > 900 ? 2.6 : width > 600 ? 2.0 : 1.35;
-  // At the Pole the camera pulls back to show the whole top of the world.
-  const back = width > 900 ? 1.25 : width > 600 ? 0.8 : 0.55;
-  return phase === 'flying' ? base : base - back;
+/**
+ * Fit the whole Earth inside its box, under the painted sky (width and height both count). Measured on this
+ * MapLibre globe (SwiftShader and GPU alike, boxes from 390 to 726 px): the disc you see is about
+ * 121 px * 2^zoom / cos(centre latitude) across. The zoom follows the camera's latitude, so the disc keeps
+ * its size whether Santa is over Norway or New Zealand.
+ */
+function zoomFor(width: number, height: number, phase: SantaState['phase'], lat: number): number {
+  const fit = Math.max(200, Math.min(width, height));
+  // In flight the camera comes in closer: the Earth overflows the box a little, so the sleigh, its dotted
+  // path and the towns it greets are big enough for a child to follow. Parked, the whole Earth shows.
+  const disc = fit * (phase === 'flying' ? FLIGHT_DISC : 0.9);
+  return Math.max(-1.5, Math.min(4, Math.log2((disc * Math.cos((Math.min(80, Math.abs(lat)) * Math.PI) / 180)) / 121)));
 }
+const boxZoom = (el: HTMLElement | null, phase: SantaState['phase'], lat: number) => zoomFor(el?.clientWidth ?? 1200, el?.clientHeight ?? 800, phase, lat);
+
+/** How big the Earth is in flight, as a share of the box's short side (the veil picture matches it). */
+const FLIGHT_DISC = 1.3;
 
 /** The night picture as a data URL (a 512 px Mercator square, about 30 kB). */
 let nightCanvas: HTMLCanvasElement | null = null;
@@ -68,17 +86,22 @@ function nightUrl(at: number): string {
   return nightCanvas.toDataURL('image/png');
 }
 
-export default function SantaGlobe({ sayings, state, now, follow, onUserMove, home, flyHomeSignal, fast, running, reducedMotion, waveSignal = 0, waveLine = '' }: SantaGlobeProps) {
+export default function SantaGlobe({ sayings, state, now, follow, onUserMove, home, flyHomeSignal, fast, running, reducedMotion, waveSignal = 0, waveLine = '', waveSays = true, keptStars = 0, fallbackLine = '', onPainted }: SantaGlobeProps) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const sleighRef = useRef<maplibregl.Marker | null>(null);
   const sleighImg = useRef<HTMLDivElement | null>(null);
   const homeRef = useRef<maplibregl.Marker | null>(null);
+  const wsRef = useRef<maplibregl.Marker | null>(null);
   const markerEl = useRef<HTMLDivElement | null>(null);
+  const popRef = useRef<HTMLDivElement | null>(null);
+  /** Until when the camera holds on Santa waving (the follow camera waits). */
+  const waveHold = useRef(0);
   const bankEl = useRef<HTMLDivElement | null>(null);
   /** Make the sleigh speak a line (tap, wave, or a hello to a new country). */
   const sayRef = useRef<(line?: string, ms?: number) => void>(() => {});
   const [ready, setReady] = useState(false);
+  const [painted, setPainted] = useState(false);
   const [failed, setFailed] = useState(false);
   const lastNight = useRef(0);
   const hohoLines = useRef<string[]>([]);
@@ -97,16 +120,17 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
 
   // Build the map once.
   useEffect(() => {
-    if (!box.current) return;
+    if (failed || !box.current) return;
     let map: MLMap;
     try {
       map = new maplibregl.Map({
         container: box.current,
         style: STYLE_URL,
         center: state.phase === 'flying' ? [state.lon, Math.min(state.lat, 60)] : POLE_VIEW,
-        zoom: zoomFor(box.current.clientWidth, state.phase),
+        zoom: boxZoom(box.current, state.phase, state.phase === 'flying' ? Math.min(state.lat, 60) : POLE_VIEW[1]),
         attributionControl: false,
         renderWorldCopies: false,
+        minZoom: -1.5,
         maxPitch: 0,
         dragRotate: false,
         // The page scrolls straight past the globe: one finger or the mouse
@@ -119,16 +143,17 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
         },
       });
     } catch (err) {
-      // No WebGL (old phone, blocked GPU): show the text-only fallback below.
-      console.error('Santa globe could not start', err);
+      // No WebGL (old phone, blocked GPU): show the painted fallback below.
+      console.warn('Santa globe could not start', err);
       setFailed(true);
       return;
     }
     mapRef.current = map;
     map.touchZoomRotate.disableRotation();
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-    // Credits top-left and collapsed, so they never cover the status cards.
-    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-left');
+    // Zoom buttons and credits sit in the globe box's bottom corners: the Sky keeps every one of its own
+    // chips and buttons outside this box, so they can never overlap at any screen size.
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
     // MapLibre opens the compact credits by itself on load and resize. Keep them
     // folded unless the visitor taps the (i) button, so they never cover the globe.
     let userOpened = 0;
@@ -147,7 +172,67 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
     fold();
     map.once('remove', () => watcher.disconnect());
 
+    // The style is ready long before there is a planet to look at. Wait for
+    // real tiles and a rendered frame. A moving sleigh may never reach idle.
+    let hasStyle = false;
+    let hasMap = false;
+    let allowBaseMap = false;
+    let rendering = false;
+    let firstTiles = 0;
+    const unavailable = () => { setReady(false); setFailed(true); };
+    // 15 s to show a real Earth, counted only while the page can be seen: a hidden tab (opened in the
+    // background, a locked phone) draws no frames, so its time does not count against the globe.
+    let deadline = 0;
+    let deadlineLeft = 15000;
+    let deadlineFrom = 0;
+    let earthShown = false;
+    const armDeadline = () => {
+      if (earthShown || deadline || document.hidden) return;
+      deadlineFrom = performance.now();
+      deadline = window.setTimeout(unavailable, deadlineLeft);
+    };
+    const pauseDeadline = () => {
+      if (!deadline) return;
+      window.clearTimeout(deadline);
+      deadline = 0;
+      deadlineLeft = Math.max(0, deadlineLeft - (performance.now() - deadlineFrom));
+    };
+    const onVisibility = () => { if (document.hidden) pauseDeadline(); else armDeadline(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    armDeadline();
+    function reveal() {
+      if (rendering) return;
+      rendering = true;
+      window.clearTimeout(firstTiles);
+      window.clearTimeout(baseMap);
+      map.off('sourcedata', onTile);
+      map.once('render', () => {
+        earthShown = true;
+        window.clearTimeout(deadline);
+        document.removeEventListener('visibilitychange', onVisibility);
+        setPainted(true);
+      });
+      map.triggerRepaint();
+    }
+    function onTile(e: maplibregl.MapSourceDataEvent) {
+      if (e.tile?.state !== 'loaded') return;
+      // At town zoom the photograph fades away and streets take over.
+      const streets = map.getZoom() >= 6.5;
+      if (e.source?.type === 'vector') {
+        hasMap = true;
+        if (!streets && !allowBaseMap) return;
+      } else if (e.sourceId !== 'bluemarble' || streets) return;
+      if (e.isSourceLoaded) reveal();
+      else if (!firstTiles) firstTiles = window.setTimeout(reveal, 900);
+    }
+    // If NASA is down we can still show the base map with Santa and his route.
+    const baseMap = window.setTimeout(() => {
+      allowBaseMap = true;
+      if (hasMap) reveal();
+    }, 8500);
+    map.on('sourcedata', onTile);
     map.on('style.load', () => {
+      hasStyle = true;
       map.setProjection({ type: 'globe' });
       map.setSky({
         'sky-color': '#060B16',
@@ -157,6 +242,12 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
         'horizon-fog-blend': 0.4,
         'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0],
       });
+      // Before the Earth pictures land (and where they never reach, like the poles) the dark map style
+      // would show a black disc: sea and land get night blues instead, so it always reads as an Earth.
+      try {
+        if (map.getLayer('background')) map.setPaintProperty('background', 'background-color', '#1a2a4a');
+        if (map.getLayer('water')) map.setPaintProperty('water', 'fill-color', '#0e3068');
+      } catch { /* the style changed shape: keep its own colours */ }
       const layers = map.getStyle().layers ?? [];
       const firstSymbol = layers.find((l) => l.type === 'symbol')?.id;
       // One readable English label per place (no stacked Latin + native
@@ -175,11 +266,11 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
       });
       map.addLayer({
         id: 'bluemarble', type: 'raster', source: 'bluemarble',
-        paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 4, 1, 6.5, 0], 'raster-saturation': -0.1 },
+        paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 4, 1, 6.5, 0], 'raster-saturation': -0.1, 'raster-brightness-min': 0.06 },
       }, firstSymbol);
       // Night: one picture of the dark side, fading through twilight.
       map.addSource('night', { type: 'image', url: nightUrl(now), coordinates: NIGHT_BOUNDS });
-      map.addLayer({ id: 'night', type: 'raster', source: 'night', paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, firstSymbol);
+      map.addLayer({ id: 'night', type: 'raster', source: 'night', paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear', 'raster-opacity': 0.45 } }, firstSymbol);
       map.addSource('stops', {
         type: 'geojson',
         data: {
@@ -211,10 +302,13 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
       setReady(true);
     });
     map.on('error', (e) => {
+      if (!hasStyle) unavailable();
       // Tile hiccups are normal on mobile networks; log them, keep the map running.
       console.warn('Santa globe map error', e.error?.message ?? e);
     });
-    for (const ev of ['dragstart', 'wheel', 'touchstart'] as const) {
+    // Only a real gesture that moves the map (drag, wheel, pinch or double-tap zoom) counts as the child taking
+    // over; a plain tap (touchstart) must not, or 'Follow Santa' appears and shifts the map under the finger.
+    for (const ev of ['dragstart', 'wheel', 'zoomstart'] as const) {
       map.on(ev, (e: { originalEvent?: unknown }) => { if (e.originalEvent) onUserMoveRef.current(); });
     }
 
@@ -237,6 +331,11 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
     const bank = document.createElement('div');
     bank.className = 'santa-bank';
     el.appendChild(bank);
+    // The star the child kept in the village jar: it rides on the back of the sleigh.
+    const kept = document.createElement('div');
+    kept.className = 'sky-keptstar';
+    kept.setAttribute('aria-hidden', 'true');
+    el.appendChild(kept);
     const img = document.createElement('div');
     img.className = 'santa-sleigh-img';
     bank.appendChild(img);
@@ -245,11 +344,21 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
     const bubble = document.createElement('div');
     bubble.className = 'santa-bubble';
     el.appendChild(bubble);
+    // Santa answers a wave from the sleigh itself: he leans out beside it, waves his green mitten and says
+    // hello, wherever the sleigh is (flying the practice night, or taking a loop off the workshop runway).
+    const pop = document.createElement('div');
+    pop.className = 'sky-santa-wave';
+    pop.setAttribute('aria-hidden', 'true');
+    pop.innerHTML = `<span class="sky-santa-wave-glow"></span><img class="sky-santa-wave-img" src="${asset('/img/v7/santa-wave.webp')}" alt="" width="300" height="300" decoding="async"><span class="sky-santa-wave-bubble"></span><span class="sky-santa-wave-sparks"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i></span><span class="sky-santa-wave-zone" role="button"></span>`;
+    el.appendChild(pop);
+    popRef.current = pop;
     sleighImg.current = img;
     // Tap the sleigh: Santa answers (the fun part for a child in December).
     el.tabIndex = 0;
     let hoTimer = 0;
     const hello = (line?: string, ms = 2200) => {
+      // While Santa is waving to the child, the sleigh keeps its greetings to itself.
+      if (el.dataset.waved === '1') return;
       const lines = hohoLines.current;
       bubble.textContent = line || lines[Math.floor(Math.random() * lines.length)];
       delete el.dataset.hoho;
@@ -285,15 +394,19 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
     };
     ws.addEventListener('click', (ev) => { ev.stopPropagation(); report(); });
     ws.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); report(); } });
-    new maplibregl.Marker({ element: ws, anchor: 'bottom', opacityWhenCovered: 0 }).setLngLat([POLE.lon, POLE.lat]).addTo(map);
+    wsRef.current = new maplibregl.Marker({ element: ws, anchor: 'bottom', opacityWhenCovered: 0 }).setLngLat([POLE.lon, POLE.lat]).addTo(map);
 
     return () => {
+      window.clearTimeout(deadline);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.clearTimeout(baseMap);
+      window.clearTimeout(firstTiles);
       map.remove();
       mapRef.current = null;
     };
     // The map is built once; later state flows in through the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [failed]);
 
   // Sleigh, trail, visited stops, camera.
   const visitedUpTo = useRef(-1);
@@ -341,14 +454,15 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
           el.dataset.ripple = '1';
         }
       }
-      // A hello to each new country on the way (not more than every 7 s).
+      // A hello to each new country on the way (not more than every 7 s; every 3 s in the fast practice night,
+      // so a child following the sleigh sees it greet the places it passes).
       const stop = state.lastIndex >= 0 ? STOPS[state.lastIndex] : null;
       const country = stop ? (stop.country.split(', ').pop() ?? stop.country) : '';
       if (state.phase === 'flying' && country && country !== lastCountry.current) {
         const t = performance.now();
-        if (lastCountry.current && t - lastHello.current > 7000) {
+        if ((lastCountry.current || fast) && t - lastHello.current > (fast ? 3000 : 7000)) {
           lastHello.current = t;
-          sayRef.current(`Merry Christmas, ${stop!.name}!`, 1800);
+          sayRef.current(`Merry Christmas, ${stop!.name}!`, fast ? 2400 : 1800);
         }
         lastCountry.current = country;
       }
@@ -371,15 +485,19 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
       lastNight.current = now;
       (map.getSource('night') as maplibregl.ImageSource | undefined)?.updateImage({ url: nightUrl(now), coordinates: NIGHT_BOUNDS });
     }
-    if (follow) {
+    const holding = performance.now() < waveHold.current;
+    if (follow && !(holding && state.phase !== 'flying')) {
       const flying = state.phase === 'flying';
       const center: [number, number] = flying ? [state.lon, Math.max(-60, Math.min(62, state.lat))] : POLE_VIEW;
-      // Zoom changes only when the sleigh takes off or lands home.
+      // The zoom keeps the whole Earth in the box at the camera's latitude.
       const phaseChanged = lastPhase.current !== state.phase;
       lastPhase.current = state.phase;
-      const zoom = phaseChanged ? zoomFor(box.current?.clientWidth ?? 1200, state.phase) : undefined;
-      if (fast || reducedMotion) map.jumpTo({ center, ...(zoom != null ? { zoom } : {}) });
-      else map.easeTo({ center, ...(zoom != null ? { zoom } : {}), duration: phaseChanged ? 2200 : 900, essential: true });
+      const zoom = boxZoom(box.current, state.phase, center[1]);
+      // While Santa waves from the flying sleigh, the sleigh rides a little low in the box so he and his
+      // bubble have the room above it.
+      const padding = { top: holding && flying ? (box.current?.clientHeight ?? 400) * 0.3 : 0, bottom: 0, left: 0, right: 0 };
+      if (fast || reducedMotion) map.jumpTo({ center, zoom, padding });
+      else map.easeTo({ center, zoom, padding, duration: phaseChanged ? 2200 : 900, essential: true });
     }
   }, [state, now, follow, ready, fast, reducedMotion]);
 
@@ -407,12 +525,130 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
   }, [ready, fast, reducedMotion, running]);
 
   // Wave at Santa: he answers on the globe, and the camera finds him.
+  const waveTimer = useRef(0);
   useEffect(() => {
-    if (!waveSignal || !ready) return;
-    sayRef.current(waveLine || 'I see you waving!', 3200);
+    if (!waveSignal || !ready || !painted) return;
+    const el = markerEl.current;
+    const map = mapRef.current;
+    if (waveSays) sayRef.current(waveLine || 'I see you waving!', 3200);
+    if (!el || !map) return;
+    // Santa leans out of the sleigh and waves; a ring of light goes out to the child. Parked at the
+    // workshop, the sleigh takes a little loop off the runway to do it.
+    const bubbleEl = popRef.current?.querySelector('.sky-santa-wave-bubble');
+    if (bubbleEl) bubbleEl.textContent = waveLine || 'I see you waving!';
+    delete el.dataset.hoho;
+    delete el.dataset.waved;
+    void el.offsetWidth;
+    el.dataset.waved = '1';
+    window.clearTimeout(waveTimer.current);
+    waveTimer.current = window.setTimeout(() => {
+      delete el.dataset.waved;
+      waveHold.current = 0;
+      // Back to the whole Earth (the clock may be still, so the follow camera would not move by itself).
+      const m = mapRef.current;
+      if (!m || !followRef.current) return;
+      const parked = phaseRef.current !== 'flying';
+      const back = { padding: { top: 0, bottom: 0, left: 0, right: 0 }, ...(parked ? { center: POLE_VIEW, zoom: boxZoom(box.current, phaseRef.current, POLE_VIEW[1]) } : {}) };
+      if (reducedMotion) m.jumpTo(back);
+      else m.easeTo({ ...back, duration: 1400, essential: true });
+    }, 4800);
+    waveHold.current = performance.now() + 4800;
+    // The camera finds the sleigh: in flight it already follows it (riding a little low, see above); parked,
+    // it comes in close on the workshop runway with the sleigh low in the box, so Santa has room above.
+    const h = box.current?.clientHeight ?? 400;
+    if (state.phase !== 'flying') {
+      const cam = { center: PARKED, zoom: boxZoom(box.current, state.phase, PARKED[1]) + 1.7, padding: { top: h * 0.32, bottom: 0, left: 0, right: 0 } };
+      if (reducedMotion) map.jumpTo(cam);
+      else map.easeTo({ ...cam, duration: 900, essential: true });
+    } else if (!fast && !reducedMotion) {
+      map.easeTo({ center: [state.lon, Math.max(-60, Math.min(62, state.lat))], padding: { top: h * 0.3, bottom: 0, left: 0, right: 0 }, duration: 600, essential: true });
+    }
+    return () => window.clearTimeout(waveTimer.current);
     // Only react to explicit waves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [waveSignal, ready]);
+  }, [waveSignal, ready, painted]);
+
+  // The kept star rides along (shown once the jar has one).
+  useEffect(() => {
+    const el = markerEl.current;
+    if (el) el.dataset.star = keptStars > 0 ? '1' : '0';
+  }, [keptStars, ready]);
+
+  // A new box size (phone turned, window resized): refit the globe while it follows Santa.
+  const followRef = useRef(follow);
+  followRef.current = follow;
+  const phaseRef = useRef(state.phase);
+  phaseRef.current = state.phase;
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !ready || typeof ResizeObserver === 'undefined') return;
+    let last = `${el.clientWidth}x${el.clientHeight}`;
+    const ro = new ResizeObserver(() => {
+      const size = `${el.clientWidth}x${el.clientHeight}`;
+      if (size === last) return;
+      last = size;
+      const map = mapRef.current;
+      // Not while Santa waves: the wave caption appearing under the globe resizes the box on wide screens,
+      // and refitting here would cancel the camera's move to the waving sleigh.
+      if (performance.now() < waveHold.current) return;
+      if (followRef.current && map) map.jumpTo({ zoom: boxZoom(el, phaseRef.current, map.getCenter().lat) });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ready]);
+
+  // In flight the Sky shows the Earth in a round window that fades into the painted sky (sky.css masks the map
+  // picture). The workshop and the home pin sit above that picture, so they fade with the same window here
+  // (--edge, read by sky.css): never a marker cut flat by the box's edge. The sleigh stays whole.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const edge = () => {
+      const el = box.current;
+      if (!el) return;
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      const r = Math.min(w, h) / 2;
+      const flying = phaseRef.current === 'flying';
+      for (const m of [wsRef.current, homeRef.current]) {
+        if (!m) continue;
+        const mel = m.getElement();
+        const p = map.project(m.getLngLat());
+        let v = 1;
+        if (flying && r > 0) {
+          const d = Math.hypot(p.x - w / 2, p.y - mel.offsetHeight / 2 - h / 2) / r;
+          v = Math.max(0, Math.min(1, (0.98 - d) / 0.22));
+        }
+        mel.style.setProperty('--edge', v.toFixed(2));
+        if (m !== wsRef.current) continue;
+        // Faded out, the workshop takes no tap, no Tab stop and is not read out; it comes back as it fades in.
+        const gone = v < 0.05;
+        if (gone !== (mel.dataset.faded === '1')) {
+          if (gone) {
+            mel.dataset.faded = '1';
+            mel.style.pointerEvents = 'none';
+            mel.tabIndex = -1;
+            mel.setAttribute('aria-hidden', 'true');
+            // Focus never drops to the page: it moves to the room's Home button.
+            if (document.activeElement === mel) mel.closest<HTMLElement>('[data-place-panel]')?.querySelector<HTMLElement>('[data-place-home]')?.focus({ preventScroll: true });
+          } else {
+            delete mel.dataset.faded;
+            mel.style.pointerEvents = '';
+            mel.tabIndex = 0;
+            mel.removeAttribute('aria-hidden');
+          }
+        }
+        // The picture reaching above the box (the Pole near the top of a phone's box): its roofs fade into the
+        // sky down from the box's top edge instead of being cut flat there (sky.css reads --ws-cut).
+        const cut = Math.round(mel.offsetHeight - p.y);
+        if (cut > 0) { mel.dataset.cut = '1'; mel.style.setProperty('--ws-cut', `${cut}px`); }
+        else if (mel.dataset.cut) { delete mel.dataset.cut; mel.style.removeProperty('--ws-cut'); }
+      }
+    };
+    edge();
+    map.on('render', edge);
+    return () => { map.off('render', edge); };
+  }, [ready]);
 
   // Home pin.
   useEffect(() => {
@@ -430,30 +666,90 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
     homeRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom', opacityWhenCovered: 0 }).setLngLat([home.lon, home.lat]).addTo(map);
   }, [home, ready]);
 
+  // The globe mounts the first time the Sky opens, often with a request already waiting
+  // (the Christmas Eve plan's "Fly to my home" opens the Sky), so a request is kept until
+  // the map is ready and handled once.
+  const flownHome = useRef(0);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready || !home || flyHomeSignal === 0) return;
+    if (!map || !ready || !home || flyHomeSignal === 0 || flyHomeSignal === flownHome.current) return;
+    flownHome.current = flyHomeSignal;
     // Region-level zoom only: street tiles near a child's home are never requested.
     map.flyTo({ center: [home.lon, home.lat], zoom: 7, duration: reducedMotion ? 0 : 4500, essential: true });
-    // Only react to explicit requests.
+    // Only react to explicit requests (and to the map or the home becoming ready for one).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flyHomeSignal]);
+  }, [flyHomeSignal, ready, home]);
 
-  if (failed) {
-    return (
-      <div className="flex h-full items-center justify-center bg-[#060B16] p-8 text-center text-sm text-muted-foreground">
-        This device can&apos;t draw the 3D globe, but the tracker below still shows exactly where Santa is.
-      </div>
-    );
-  }
+  const paintedRef = useRef(onPainted);
+  paintedRef.current = onPainted;
+  useEffect(() => { if (failed || (ready && painted)) paintedRef.current?.(); }, [failed, ready, painted]);
+
+  if (failed) return <GlobeFallback sayings={sayings} line={fallbackLine} waveSignal={waveSignal} waveLine={waveLine} waveSays={waveSays} keptStars={keptStars} flying={state.phase === 'flying'} />;
   return (
     <div className="relative h-full w-full">
-      <div ref={box} className="santa-globe h-full w-full" role="region" aria-label={`World map showing Santa's sleigh${state.phase === 'preflight' ? ' parked at the North Pole' : ''}`} />
-      {!ready && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-sky-200/80">
-          Warming up the globe…
+      <div ref={box} className="santa-globe h-full w-full" style={{ visibility: painted ? 'visible' : 'hidden' }} aria-hidden={!painted} data-painted={ready && painted ? '1' : '0'} role="region" aria-label={`World map showing Santa's sleigh${state.phase === 'preflight' ? ' parked at the North Pole' : ''}`} />
+    </div>
+  );
+}
+
+/**
+ * No WebGL (an old phone, a blocked GPU): a painted stand-in instead of the globe. A glowing Earth with the
+ * sleigh circling it, Santa still answers a tap and a wave, and one plain line says where he is. Everything
+ * else in the Sky (status, wave, ride, practice) works as usual.
+ */
+function GlobeFallback({ sayings, line, waveSignal, waveLine, waveSays, keptStars, flying }: { sayings: string[]; line: string; waveSignal: number; waveLine: string; waveSays: boolean; keptStars: number; flying: boolean }) {
+  const [said, setSaid] = useState<{ text: string; n: number } | null>(null);
+  const n = useRef(0);
+  const say = (text: string) => { n.current += 1; setSaid({ text, n: n.current }); };
+  // Santa answers a wave in person here too: he leans out beside the painted Earth and waves.
+  const [waving, setWaving] = useState(0);
+  useEffect(() => {
+    if (!waveSignal) return;
+    if (waveSays) say(waveLine || 'I see you waving!');
+    setWaving(waveSignal);
+    const t = window.setTimeout(() => setWaving(0), 4800);
+    return () => window.clearTimeout(t);
+    // Only explicit waves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waveSignal]);
+  useEffect(() => {
+    if (!said) return;
+    const t = window.setTimeout(() => setSaid(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [said]);
+  return (
+    <div className="sky-fallback" data-flying={flying ? '1' : '0'} data-waving={waving ? '1' : undefined} role="group" aria-label="Santa's sleigh over a painted Earth">
+      <div className="sky-fallback-earth" aria-hidden="true">
+        <img src={asset('/img/v7/enamel-globe.webp')} alt="" width={156} height={200} />
+      </div>
+      <div className="sky-fallback-orbit">
+        <button
+          type="button"
+          className="sky-fallback-sleigh"
+          data-star={keptStars > 0 ? '1' : '0'}
+          data-hoho={said ? '1' : '0'}
+          onClick={() => say(sayings[Math.floor(Math.random() * sayings.length)] || 'Ho ho ho!')}
+          aria-label="Say hello to Santa"
+        >
+          <span className="sky-fallback-img" aria-hidden="true" />
+          {/* The bubble is keyed per saying (so it pops again); the button itself stays put, so keyboard focus does too. */}
+          {said && <span key={said.n} className="santa-bubble sky-fallback-bubble">{said.text}</span>}
+        </button>
+      </div>
+      {waving > 0 && (
+        <div className="sky-santa-wave sky-santa-wave-fb" key={waving} aria-hidden="true">
+          <span className="sky-santa-wave-glow" />
+          <img className="sky-santa-wave-img" src={asset('/img/v7/santa-wave.webp')} alt="" width={300} height={300} decoding="async" />
+          <span className="sky-santa-wave-bubble">{waveLine || 'I see you waving!'}</span>
+          <span className="sky-santa-wave-sparks">{Array.from({ length: 6 }, (_, i) => <i key={i} style={{ ['--i' as string]: i }} />)}</span>
+          {/* Santa's room while he waves: counts as a control, so the postmark badge never lands on him. */}
+          <span className="sky-santa-wave-zone" role="button" />
         </div>
       )}
+      <p className="sky-fallback-note">
+        {line ? <strong>{line}</strong> : null}
+        <span role="status">The 3D map is taking a rest. You can still wave to Santa!</span>
+      </p>
     </div>
   );
 }

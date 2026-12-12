@@ -27,13 +27,18 @@ function compact(n: number): string {
   return fmtInt(n);
 }
 
-function Tile({ icon, label, children }: { icon: string; label: React.ReactNode; children: React.ReactNode }) {
+/** A town with a very long word (Petropavlovsk-Kamchatsky) gets a smaller value on a phone, so it wraps at its
+ *  hyphen or space instead of being broken mid-word. */
+const longWord = (name?: string) => !!name && name.split(/\s+/).some((w) => w.length > 11);
+
+function Tile({ icon, label, small = false, children }: { icon: string; label: React.ReactNode; small?: boolean; children: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-[#081329]/85 px-3 py-2.5 backdrop-blur-md sm:px-4 sm:py-3">
+    <div data-toast-avoid className="sky-tile flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-[#081329]/85 px-3 py-2.5 backdrop-blur-md sm:px-4 sm:py-3">
       <NextImage src={asset(`/img/${icon}.webp`)} alt="" width={44} height={44} className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300/90">{label}</p>
-        <div className="line-clamp-2 font-display text-base leading-tight font-bold text-white sm:text-lg">{children}</div>
+        {/* Never clamped: a value always shows whole ("Landed in Lambaréné", not "Landed in La…"). */}
+        <div className={`sky-tile-v font-display leading-tight font-bold break-words text-white sm:text-lg ${small ? 'sky-tile-v-small text-[13px]' : 'text-base'}`}>{children}</div>
       </div>
     </div>
   );
@@ -58,8 +63,8 @@ export function SantaStatus({ state, now, practicing, home }: Props) {
   const miles = state.km * 0.621371;
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" aria-live="polite" aria-atomic="false">
-      <Tile icon="icon-star" label="Santa is">{where}</Tile>
+    <div className="sky-status grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" aria-live="polite" aria-atomic="false">
+      <Tile icon="icon-star" label="Santa is" small={state.phase === 'flying' && longWord(here?.name)}>{where}</Tile>
       {state.phase === 'preflight' && !practicing && home ? (
         <Tile icon="icon-clock" label={<><span className="sm:hidden">Reaches {home.label}</span><span className="hidden sm:inline">Santa reaches {home.label}</span></>}>
           <span className="whitespace-nowrap">{timeIn(home.arrival, home.tz)}</span>
@@ -73,7 +78,7 @@ export function SantaStatus({ state, now, practicing, home }: Props) {
           <span>Santa has been! Shhh…</span>
         </Tile>
       ) : (
-        <Tile icon="icon-clock" label={state.phase === 'preflight' ? `First stop (your time)` : 'Next stop'}>
+        <Tile icon="icon-clock" label={state.phase === 'preflight' ? `First stop (your time)` : 'Next stop'} small={longWord(next?.name)}>
           <span title={next ? `${next.name}, ${next.country}` : undefined}>{nextText}</span>
         </Tile>
       )}
@@ -106,7 +111,7 @@ export function SantaStatus({ state, now, practicing, home }: Props) {
         </>
       )}
       {state.phase === 'preflight' && !practicing && (
-        <p className="col-span-2 text-center text-xs text-slate-300 lg:col-span-4">
+        <p className="sky-status-note col-span-2 text-center text-xs text-slate-300 lg:col-span-4">
           Santa takes off from the North Pole at {timeIn(TAKEOFF)} on Christmas Eve, your time.
         </p>
       )}

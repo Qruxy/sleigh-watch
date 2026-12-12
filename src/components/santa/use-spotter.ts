@@ -55,6 +55,10 @@ export function cleanName(raw: string): string {
   return raw.replace(NAME_JUNK, '').replace(/\s+/g, ' ').trimStart().slice(0, 20);
 }
 
+function roundedPosition(lat: number, lon: number) {
+  return { lat: Math.round(lat * 10) / 10, lon: Math.round(lon * 10) / 10 };
+}
+
 /** Saved data from the first version had `coords` and `stopId`; keep the coords. */
 function migrate(saved: Record<string, unknown>, tz: string): Partial<Spotter> {
   const out: Partial<Spotter> = {};
@@ -64,6 +68,9 @@ function migrate(saved: Record<string, unknown>, tz: string): Partial<Spotter> {
   const c = saved.coords as { lat: number; lon: number } | undefined;
   if (!out.home && c && Number.isFinite(c.lat) && Number.isFinite(c.lon)) {
     out.home = { label: 'Home', region: '', lat: c.lat, lon: c.lon, tz: typeof saved.timeZone === 'string' ? saved.timeZone : tz, source: 'device' };
+  }
+  if (out.home?.source === 'device') {
+    out.home = { ...out.home, ...roundedPosition(out.home.lat, out.home.lon) };
   }
   return out;
 }
@@ -75,8 +82,21 @@ export function useSpotter() {
   useEffect(() => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Record<string, unknown> | null;
-      setSpotter({ ...EMPTY_SPOTTER, ...(saved ? migrate(saved, tz) : {}), timeZone: tz });
+      const raw = localStorage.getItem(KEY);
+      const saved = JSON.parse(raw ?? 'null') as Record<string, unknown> | null;
+      const restored = saved ? migrate(saved, tz) : {};
+      setSpotter({ ...EMPTY_SPOTTER, ...restored, timeZone: tz });
+      // Coarsen existing device coordinates, including the first version's
+      // coords field. An explicitly selected town keeps its map centre.
+      if (saved && restored.home?.source === 'device') {
+        const updated: Record<string, unknown> = { ...saved, home: restored.home };
+        if (saved.coords) updated.coords = { lat: restored.home.lat, lon: restored.home.lon };
+        const coarsened = JSON.stringify(updated);
+        if (raw !== coarsened) {
+          try { localStorage.setItem(KEY, coarsened); }
+          catch { /* Read-only storage: keep the rounded position in memory. */ }
+        }
+      }
     } catch {
       // Unreadable storage (private mode, corrupted value): start fresh, nothing to report.
       setSpotter({ ...EMPTY_SPOTTER, timeZone: tz });
@@ -128,12 +148,12 @@ export function placeFor(s: Spotter): Place {
   return { label: stop.name, lat: stop.lat, lon: stop.lon, arrival: stop.t, via: stop, timeZone: stop.tz, source: 'guess' };
 }
 
-/** A device position, rounded to about 1 km, as a Home. */
+/** Round to a tenth of a degree before any lookup or storage. */
 export function homeFromDevice(lat: number, lon: number): Home {
-  const r = (v: number) => Math.round(v * 100) / 100;
-  const near = nearestStop(lat, lon);
+  const point = roundedPosition(lat, lon);
+  const near = nearestStop(point.lat, point.lon);
   return {
-    label: 'Home', region: `near ${near.name}`, lat: r(lat), lon: r(lon),
+    label: 'Home', region: `near ${near.name}`, ...point,
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone || near.tz, source: 'device',
   };
 }

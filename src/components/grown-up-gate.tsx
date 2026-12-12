@@ -9,6 +9,7 @@ import { goTo } from '@/lib/goto';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { askGrownUp, setMode, useMode } from '@/lib/mode';
+import '@/components/santa/lodge.css';
 
 /** Shows its children only in grown-up mode. */
 export function GrownOnly({ children }: { children: ReactNode }) {
@@ -102,27 +103,29 @@ export function GrownUpGate() {
           <motion.form
             role="dialog" aria-modal="true" aria-labelledby="gate-title" onSubmit={submit}
             initial={{ y: 16, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 10, opacity: 0 }}
-            className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#0b1430] p-7 text-center shadow-2xl"
+            className="lodge-door w-full max-w-sm text-center"
           >
-            <p className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-300/15 text-amber-200" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" className="inline h-7 w-7 -translate-y-px" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z" /></svg></p>
-            <h2 id="gate-title" className="mt-2 font-display text-2xl font-bold text-white">Grown-ups only</h2>
-            <p className="mt-2 text-sm text-slate-300">
+            <p className="lodge-lock" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" className="inline h-8 w-8 -translate-y-px" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z" /></svg></p>
+            <h2 id="gate-title" className="mt-3 font-display text-3xl font-bold text-[#fff3d6] [text-shadow:0_2px_0_rgba(0,0,0,0.45)]">Grown-ups only</h2>
+            <p className="mt-2 text-base text-[#f1dfbd]">
               Elf set-up ideas, settings and privacy live here. To open them, answer this:
             </p>
-            <label htmlFor="gate-answer" className="mt-5 block font-display text-3xl font-bold text-amber-200">
+            <div className="lodge-paper mt-5 px-5 pb-4 pt-5">
+            <label htmlFor="gate-answer" className="block font-display text-3xl font-bold text-[#3a1d0b]">
               {sum.a} × {sum.b} = ?
             </label>
             <input
               id="gate-answer" ref={input} inputMode="numeric" autoComplete="off" value={value}
               onChange={(e) => { setValue(e.target.value.replace(/[^0-9]/g, '').slice(0, 4)); setWrong(false); }}
-              className="mx-auto mt-3 block w-32 rounded-2xl border-2 border-white/20 bg-[#060B16] px-4 py-3 text-center font-display text-2xl font-bold text-white focus:border-amber-300 focus:outline-none"
+              className="lodge-input mx-auto mt-3 block !w-36 text-center font-display !text-2xl font-bold"
             />
-            <p aria-live="polite" className="mt-2 min-h-[1.25rem] text-sm text-rose-300">{wrong ? 'Not quite. Here is a new one.' : ''}</p>
-            <div className="mt-3 flex justify-center gap-3">
-              <button type="button" onClick={close} className="press min-h-[48px] rounded-full border border-white/20 px-5 font-semibold text-slate-200">Back</button>
-              <button type="submit" className="press min-h-[48px] rounded-full bg-amber-300 px-6 font-bold text-[#1b1300] hover:bg-amber-200">Open</button>
+            <p aria-live="polite" className="mt-2 min-h-[1.5rem] text-base font-semibold text-[#8c0c20]">{wrong ? 'Not quite. Here is a new one.' : ''}</p>
             </div>
-            <p className="mt-4 text-xs text-slate-400">Grown-up mode stays on for this device until you press Kid mode.</p>
+            <div className="mt-5 flex justify-center gap-3">
+              <button type="button" onClick={close} className="lodge-btn wood plain">Back</button>
+              <button type="submit" className="lodge-btn plain">Open</button>
+            </div>
+            <p className="mt-4 text-sm text-[#e9d3ad]">Grown-up mode stays on for this device until you press Kid mode.</p>
           </motion.form>
         </motion.div>
       )}

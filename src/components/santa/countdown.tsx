@@ -38,10 +38,42 @@ function Digits({ value, ready }: { value: number; ready: boolean }) {
   );
 }
 
-export function Countdown({ now, to, ready, name }: { now: number; to: number; ready: boolean; name: string }) {
+/**
+ * `compact`: the Sky's own countdown card (smaller faces, no top margin) so the globe keeps the stage.
+ */
+export function Countdown({ now, to, ready, name, compact = false }: { now: number; to: number; ready: boolean; name: string; compact?: boolean }) {
   const cd = countdownParts(to - now);
   const sleeps = sleepsLeft(now);
   const faces = [['days', cd.days], ['hours', cd.hours], ['min', cd.minutes], ['sec', cd.seconds]] as const;
+  if (compact) {
+    return (
+      // A toast-avoid area: the new-postmark badge never lands on the sleeps line or the clock faces.
+      <div className="sky-countdown" data-toast-avoid>
+        {ready && sleeps > 0 && (
+          <p className="sleeps-ribbon sky-sleeps">
+            <span className="sky-sleeps-n tabular-nums">{sleeps}</span>
+            <span>{sleeps === 1 ? 'more sleep' : 'more sleeps'} until Christmas{name ? `, ${name}` : ''}!</span>
+          </p>
+        )}
+        <p className="sky-takeoff-label">
+          {/* Where the card is too narrow for one line (sky.css), the two parts stack and the dot goes, so no line
+              ever starts or ends with a lone '·'. */}
+          <span className="sky-takeoff-what">Sleigh takeoff</span>
+          {ready && <><span className="sky-takeoff-dot"> · </span><span className="sky-takeoff-when whitespace-nowrap">Christmas Eve, {timeIn(to).replace(/ /g, '\u00a0')}</span></>}
+        </p>
+        <div role="timer" className="sky-faces" aria-label={ready ? `Santa takes off in ${cd.days} days, ${cd.hours} hours and ${cd.minutes} minutes` : 'Countdown starting'}>
+          {faces.map(([label, v]) => (
+            <div key={label} className="clock-face sky-face" aria-hidden="true">
+              <span className="clock-bolt left-1.5" />
+              <span className="clock-bolt right-1.5" />
+              <div className="sky-face-n"><Digits value={v} ready={ready} /></div>
+              <div className="sky-face-l">{label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="mx-auto mt-7 max-w-xl">
       {ready && sleeps > 0 && (

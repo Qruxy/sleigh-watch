@@ -2,7 +2,7 @@
  * Character voices. Fixed lines (advent doors, reindeer radio) play clips
  * recorded ahead of time in each character's own voice (public/voice,
  * made by stages/02b_voices). Anything else, like a child's own letter,
- * falls back to the device's speech, so nothing is sent anywhere. A script plays line by line and tells
+ * may use only a voice the browser identifies as local. A script plays line by line and tells
  * listeners which line is being read, so the page can highlight it.
  */
 import CLIPS from './voice-clips.json';
@@ -34,7 +34,7 @@ const norm = (t: string) => t.replace(/[“”"]/g, '').replace(/\s+/g, ' ').tri
  *  with (a radio line that adds the child's name at the end). */
 export function clipFor(text: string): string | null {
   const t = norm(text);
-  if (RECORDED[t]) return RECORDED[t];
+  if (typeof RECORDED[t] === 'string') return RECORDED[t];
   const k = KEYS.find((k) => t.startsWith(k) || t.startsWith(k.replace(/[.!?]$/, '')));
   return k ? RECORDED[k] : null;
 }
@@ -53,14 +53,16 @@ function playClip(id: string): Promise<boolean> {
 /* ---------- device speech ---------- */
 
 function english(): SpeechSynthesisVoice[] {
-  return window.speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
+  // Some browsers offer both online and installed voices in the same list.
+  // Unknown service type is never sufficient for reading a child's letter.
+  return window.speechSynthesis.getVoices().filter((v) => v.localService === true && /^en(?:[-_]|$)/i.test(v.lang));
 }
 
 function voiceFor(role: Role): SpeechSynthesisVoice | undefined {
   const all = english();
   if (!all.length) return undefined;
   const s = STYLE[role];
-  const good = (v: SpeechSynthesisVoice) => /natural|enhanced|premium|neural|online/i.test(v.name);
+  const good = (v: SpeechSynthesisVoice) => /natural|enhanced|premium|neural/i.test(v.name);
   const byName = all.filter((v) => s.prefer.test(v.name));
   const byGender = s.gender === 'any' ? all : all.filter((v) => (s.gender === 'female') === FEMALE.test(v.name));
   return byName.find(good) ?? byName[0] ?? byGender.find(good) ?? byGender[0] ?? all[0];
@@ -78,17 +80,19 @@ function voicesReady(): Promise<void> {
   return voicesWait;
 }
 
-function sayOnDevice(line: Line): Promise<void> {
-  return new Promise<void>((resolve) => {
+function sayOnDevice(line: Line): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    // An unspecified voice can select the browser's remote default.
+    const v = voiceFor(line.who);
+    if (!v) { resolve(false); return; }
     const u = new SpeechSynthesisUtterance(line.text.replace(/[“”"]/g, ''));
     const s = STYLE[line.who];
-    const v = voiceFor(line.who);
-    if (v) u.voice = v;
-    u.lang = v?.lang ?? 'en-US';
+    u.voice = v;
+    u.lang = v.lang;
     u.pitch = s.pitch;
     u.rate = s.rate;
-    u.onend = () => resolve();
-    u.onerror = () => resolve();
+    u.onend = () => resolve(true);
+    u.onerror = () => resolve(false);
     window.speechSynthesis.speak(u);
   });
 }
@@ -116,20 +120,30 @@ export function stopSpeaking() {
 export function speakingId(): string | null { return current?.id ?? null; }
 
 /** Play a script; `id` names it so a button can show Stop while it plays. Call from a tap. */
-export async function speak(id: string, lines: Line[]): Promise<void> {
-  if (!canSpeak()) return;
+export async function speak(id: string, lines: Line[]): Promise<'unavailable' | void> {
+  if (!canSpeak()) return 'unavailable';
   stopSpeaking();
   const mine = ++token;
   current = { id };
   emit(id, -1);
-  if ('speechSynthesis' in window) await voicesReady();
-  for (let i = 0; i < lines.length; i++) {
-    if (token !== mine) return;
-    emit(id, i);
-    const clip = clipFor(lines[i].text);
-    const played = clip ? await playClip(clip) : false;
-    if (!played && token === mine && 'speechSynthesis' in window) await sayOnDevice(lines[i]);
-    if (token === mine && i < lines.length - 1 && lines[i + 1].who !== lines[i].who) await new Promise((r) => setTimeout(r, 250));
+  try {
+    for (let i = 0; i < lines.length; i++) {
+      if (token !== mine) return;
+      emit(id, i);
+      const clip = clipFor(lines[i].text);
+      const played = clip && 'Audio' in window && await playClip(clip);
+      if (!played && token === mine) {
+        if (!('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window)) return 'unavailable';
+        await voicesReady();
+        if (token !== mine) return;
+        const read = await sayOnDevice(lines[i]);
+        if (!read && token === mine) return 'unavailable';
+      }
+      if (token === mine && i < lines.length - 1 && lines[i + 1].who !== lines[i].who) await new Promise((r) => setTimeout(r, 250));
+    }
+  } catch {
+    if (token === mine) return 'unavailable';
+  } finally {
+    if (token === mine) { current = null; emit(null, -1); }
   }
-  if (token === mine) { current = null; emit(null, -1); }
 }

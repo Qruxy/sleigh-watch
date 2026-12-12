@@ -123,10 +123,10 @@ export function LetterScanner({ photo, onDone, onCancel }: { photo: ImageData; o
 
   return (
     <div>
-      <p className="text-center text-base text-slate-200">Drag the four dots onto the corners of the letter.</p>
+      <p className="text-center font-display text-lg font-bold text-[#fff1d6]">Drag the four dots onto the corners of the letter.</p>
       <div
         ref={frame}
-        className="relative mx-auto mt-4 w-fit max-w-full touch-none select-none overflow-hidden rounded-xl border border-white/15"
+        className="relative mx-auto mt-4 w-fit max-w-full touch-none select-none overflow-hidden rounded-xl border-[6px] border-[#5a3412] shadow-[0_8px_0_#26130a,0_14px_30px_rgba(0,0,0,0.55)]"
         onPointerMove={(e) => {
           if (drag.current == null) return;
           const p = toImage(e);
@@ -156,18 +156,18 @@ export function LetterScanner({ photo, onDone, onCancel }: { photo: ImageData; o
               e.preventDefault();
               setCorners((cs) => cs.map((p, j) => (j === i ? [Math.max(0, Math.min(photo.width, p[0] + d[e.key][0])), Math.max(0, Math.min(photo.height, p[1] + d[e.key][1]))] : p)));
             }}
-            className="absolute h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300"
+            className="absolute h-12 w-12 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300"
             style={pct(c)}
           >
-            <span className="absolute inset-2.5 rounded-full border-[3px] border-white bg-amber-400 shadow-[0_0_0_3px_rgba(0,0,0,0.35),0_0_14px_rgba(255,214,92,0.9)]" />
+            <span className="absolute inset-3 rounded-full border-[3px] border-white bg-amber-400 shadow-[0_0_0_3px_rgba(0,0,0,0.35),0_0_14px_rgba(255,214,92,0.9)]" />
           </button>
         ))}
       </div>
-      <div className="mt-5 flex flex-wrap justify-center gap-3">
-        <button type="button" onClick={finish} className="press min-h-[52px] rounded-full bg-[#D7263D] px-7 text-lg font-bold text-white shadow-lg hover:bg-[#c01f34]">
+      <div className="npc-actions">
+        <button type="button" onClick={finish} className="npc-btn npc-btn-red">
           Send it to the North Pole Cam
         </button>
-        <button type="button" onClick={onCancel} className="press min-h-[52px] rounded-full border border-white/20 px-6 font-semibold text-slate-200 hover:bg-white/5">
+        <button type="button" onClick={onCancel} className="npc-btn npc-btn-wood">
           Choose another photo
         </button>
       </div>

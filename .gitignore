@@ -5,3 +5,4 @@ out/
 next-env.d.ts
 .env*
 public/maplibre-gl-worker.mjs
+public/towns/index.json

@@ -1,0 +1,535 @@
+/* The Post Office interior: Santa's warm writing desk (post-office.png), the letter on real paper,
+   picture stickers, a wax seal to send, and Pip's flight across the northern lights. */
+
+.p4-room { position: relative; }
+
+/* Santa's desk: the painting's own wood, its props (lantern, sealed letters / cocoa, quill, ink) at the sides. */
+.p4-desk {
+  position: relative;
+  isolation: isolate;
+  margin: 0 -16px;
+  padding: 14px 12px 36px;
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(255, 196, 110, 0.32), rgba(255, 196, 110, 0) 70%),
+    radial-gradient(ellipse 120% 90% at 50% 30%, rgba(0, 0, 0, 0) 55%, rgba(20, 6, 0, 0.55) 100%),
+    url('../../../public/img/v7/p4-desk-wood.webp') center top / cover;
+  box-shadow: inset 0 18px 30px -18px rgba(0, 0, 0, 0.7);
+}
+@media (min-width: 640px) {
+  .p4-desk { margin: 0; border-radius: 34px; padding: 22px 28px 48px; box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.9), inset 0 0 0 3px rgba(255, 215, 140, 0.12); }
+}
+.p4-prop {
+  position: absolute;
+  top: 0;
+  z-index: -1;
+  width: clamp(170px, 19%, 250px);
+  height: auto;
+  pointer-events: none;
+  display: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 98%);
+  mask-image: linear-gradient(180deg, #000 72%, transparent 98%);
+}
+.p4-prop-l { left: 0; border-top-left-radius: 34px; }
+.p4-prop-r { right: 0; border-top-right-radius: 34px; }
+@media (min-width: 1100px) { .p4-prop { display: block; } }
+
+/* Pip on the desk with a speech bubble, and the title. */
+.p4-intro {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 760px;
+  margin: 0 auto 14px;
+}
+.p4-pip {
+  flex: none;
+  width: 104px;
+  min-height: 98px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 24px;
+  cursor: pointer;
+  filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.45));
+}
+.p4-pip img { display: block; width: 100%; height: auto; transform-origin: 50% 100%; }
+.p4-pip:focus-visible { outline: 3px solid #ffd76a; outline-offset: 4px; }
+.p4-pip-away { display: block; }
+@media (min-width: 640px) { .p4-pip { width: 138px; min-height: 130px; } }
+.p4-intro-words { min-width: 0; padding-bottom: 6px; }
+.p4-bubble {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 9px 14px;
+  border-radius: 18px;
+  background: #fff8e6;
+  color: #3b2412;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.02rem;
+  line-height: 1.25;
+  text-wrap: balance;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+.p4-bubble::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  bottom: 14px;
+  border: 9px solid transparent;
+  border-right-color: #fff8e6;
+  border-left: 0;
+}
+@media (min-width: 640px) { .p4-bubble { font-size: 1.15rem; } }
+.p4-title {
+  margin: 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.45rem, 5.4vw, 2.3rem);
+  line-height: 1.05;
+  text-wrap: balance;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 0 18px rgba(0, 0, 0, 0.55);
+}
+/* The smallest phones: 'Santa wrote back!' stays on one line (two lines would leave one word alone). */
+@media (max-width: 359px) { .p4-title { font-size: 1.28rem; } }
+
+/* The letter: real holly paper lying on the desk, very slightly askew. */
+.p4-paper {
+  position: relative;
+  isolation: isolate;
+  max-width: 760px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.25) inset, 0 26px 50px -18px rgba(20, 6, 0, 0.85), 0 4px 10px rgba(0, 0, 0, 0.35);
+  transform: rotate(-0.4deg);
+}
+.p4-paper-inner { padding: 25% 8% 24%; }
+@media (min-width: 640px) { .p4-paper-inner { padding: 16% 12% 14%; } }
+@media (min-width: 900px) { .p4-paper-inner { padding: 11% 12% 16%; } }
+
+.p4-tray-hint {
+  margin: 4px 0 8px;
+  font-family: var(--font-sans, system-ui), system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #6b3b17;
+}
+.p4-tray {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 4px;
+  padding: 10px 6px 8px;
+  border-radius: 18px;
+  background: rgba(255, 250, 236, 0.55);
+  box-shadow: inset 0 0 0 2px rgba(184, 32, 47, 0.18), inset 0 2px 8px rgba(122, 74, 36, 0.15);
+}
+@media (min-width: 640px) { .p4-tray { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 6px; padding: 12px 10px 10px; } }
+.p4-sticker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 84px;
+  min-width: 48px;
+  padding: 4px 0 2px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: #4a2a12;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) { .p4-sticker:hover .p4-sticker-art { transform: translateY(-3px); } }
+.p4-sticker:active .p4-sticker-art { transform: scale(0.9); }
+.p4-sticker:focus-visible { outline: 3px solid #b8202f; outline-offset: 1px; background: rgba(255, 255, 255, 0.5); }
+.p4-sticker-art { display: block; width: 60px; height: 60px; transition: transform 0.15s ease, opacity 0.2s ease, filter 0.2s ease; }
+.p4-sticker-word {
+  margin-top: 2px;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.82rem;
+  line-height: 1.1;
+}
+@media (min-width: 640px) { .p4-sticker-word { font-size: 0.9rem; } }
+/* Picked: the sticker has gone onto a wish line; a faint ghost stays with a tick. */
+.p4-sticker.is-on .p4-sticker-art { opacity: 0.38; filter: grayscale(0.6); }
+.p4-sticker-tick {
+  position: absolute;
+  top: 2px;
+  right: 50%;
+  margin-right: -36px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #2e6b47;
+  color: #fff;
+  font: 800 14px/1 system-ui, sans-serif;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.p4-gift-art { display: block; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(58, 29, 8, 0.45)); }
+.p4-full {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(184, 32, 47, 0.1);
+  color: #8b1426;
+  font-family: system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* Wish lines: the sticker sits where the star bullet was. */
+.p4-slot { position: relative; display: grid; place-items: center; flex: none; width: 46px; height: 46px; }
+.p4-slot-art { display: block; width: 44px; height: 44px; }
+.p4-slot-star { font-size: 1.5rem; color: #b8202f; }
+.p4-burst {
+  position: absolute;
+  inset: -10px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 226, 138, 0.9) 0 20%, rgba(255, 226, 138, 0) 60%);
+  animation: p4-burst 0.7s ease-out forwards;
+}
+@keyframes p4-burst { 0% { transform: scale(0.3); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
+.p4-flyer { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; transform-origin: 0 0; filter: drop-shadow(0 12px 10px rgba(58, 29, 8, 0.4)); }
+
+/* The wax seal is the send button. */
+.p4-seal-row { margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.p4-seal-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 150px;
+  padding: 6px 12px 8px;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.p4-seal-btn:focus-visible { outline: 3px solid #b8202f; outline-offset: 4px; }
+.p4-seal-btn:disabled { cursor: default; }
+.p4-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 2.6rem;
+  color: #ffd9d9;
+  transition: box-shadow 0.2s ease;
+}
+.p4-seal-btn:hover .p4-seal { box-shadow: 0 0 0 6px rgba(255, 215, 106, 0.45), 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 -4px 8px rgba(0, 0, 0, 0.35), inset 0 3px 6px rgba(255, 255, 255, 0.25); }
+.p4-seal-btn:not(:disabled) .p4-seal { animation: p4-seal-glow 2.6s ease-in-out infinite; }
+@keyframes p4-seal-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 210, 120, 0)); }
+  50% { filter: drop-shadow(0 0 14px rgba(255, 210, 120, 0.95)); }
+}
+.p4-seal-ring {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 96px;
+  height: 96px;
+  margin-left: -48px;
+  border-radius: 999px;
+  border: 4px solid rgba(184, 32, 47, 0.55);
+  pointer-events: none;
+  animation: p4-ring 0.6s ease-out 0.12s forwards;
+  opacity: 0;
+}
+@keyframes p4-ring { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
+.p4-seal-word {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: #b8202f;
+  color: #fff;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.25rem;
+  box-shadow: 0 5px 0 #6e0a1b, 0 10px 18px rgba(110, 10, 27, 0.45);
+}
+.p4-seal-btn:active:not(:disabled) .p4-seal-word { transform: translateY(4px); box-shadow: 0 1px 0 #6e0a1b, 0 4px 8px rgba(110, 10, 27, 0.4); }
+.p4-seal-hint { font-family: var(--font-display), system-ui, sans-serif; font-size: 0.85rem; font-weight: 700; color: #8b1426; }
+.p4-spelling { margin: 0; text-align: center; text-wrap: balance; font-family: system-ui, sans-serif; font-size: 0.875rem; color: #6b4a2a; transition: opacity 0.2s ease; }
+/* Sealed: the hint has done its job and steps aside (it is never left half cut under the 'Sealed!' button). */
+.p4-spelling[data-hide] { opacity: 0; visibility: hidden; }
+
+/* The flight: a window on the desk looking out at the northern lights. */
+.p4-stage {
+  position: relative;
+  max-width: 1100px;
+  height: clamp(430px, 54vw, 600px);
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 26px;
+  background: #0a1430;
+  box-shadow: 0 0 0 6px #5b3417, 0 0 0 9px #c8861c, 0 30px 60px -20px rgba(0, 0, 0, 0.9);
+  outline: none;
+}
+/* Phones: the whole stage fits under the room header and title, so nothing stands below the fold. */
+@media (max-width: 639px) { .p4-stage { height: clamp(340px, calc(100svh - 205px), 470px); } }
+.p4-sky, .p4-stage-desk { position: absolute; inset: 0; }
+.p4-sky img { width: 100%; height: 100%; object-fit: cover; object-position: 57% 55%; display: block; }
+.p4-sky-dim { position: absolute; inset: 0; background: rgba(6, 11, 22, 0.35); }
+.p4-stage-desk {
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 45%, rgba(255, 190, 100, 0.35), rgba(255, 190, 100, 0) 70%),
+    url('../../../public/img/v7/p4-desk-wood.webp') center / cover;
+}
+.p4-caption {
+  position: absolute;
+  inset: 16px 0 auto;
+  z-index: 3;
+  margin: 0;
+  padding: 0 14px;
+  text-align: center;
+}
+.p4-caption span {
+  display: inline-block;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(6, 11, 22, 0.62);
+  color: #fff;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.15rem, 3.6vw, 1.8rem);
+  line-height: 1.2;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.p4-envelope { position: absolute; left: 50%; top: 40%; width: clamp(170px, 32%, 280px); margin-left: calc(clamp(170px, 32%, 280px) / -2); }
+.p4-pip-swoop { position: absolute; width: clamp(140px, 36%, 340px); z-index: 2; }
+.p4-pip-fly { position: absolute; width: clamp(180px, 40%, 360px); transform-origin: 50% 50%; z-index: 2; filter: drop-shadow(0 0 18px rgba(255, 230, 160, 0.45)); }
+.p4-trail { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; filter: drop-shadow(0 0 6px rgba(255, 220, 120, 0.9)); }
+.p4-pole-glow {
+  position: absolute;
+  left: 57%;
+  top: 58%;
+  width: 70px;
+  height: 70px;
+  margin: -35px 0 0 -35px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 236, 170, 0.95) 0 12%, rgba(255, 220, 120, 0.4) 35%, rgba(255, 220, 120, 0) 70%);
+  pointer-events: none;
+}
+.p4-route { position: absolute; left: 6%; right: 6%; bottom: 66px; z-index: 3; text-align: center; }
+.p4-route-names { display: flex; justify-content: space-between; font-family: var(--font-display), system-ui, sans-serif; font-weight: 700; font-size: 0.95rem; color: #eaf4ff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
+.p4-route-line { height: 6px; margin-top: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+.p4-route-line > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ff5a5a, #ffd76a); }
+.p4-route-miles {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(6, 11, 22, 0.55);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.05rem, 3vw, 1.4rem);
+  color: #ffd76a;
+}
+/* The Pole's characters stand wholly inside the stage (centred by framer's x: -50%, kept off the edges). */
+.p4-elf { position: absolute; bottom: 5%; z-index: 2; width: clamp(160px, 34%, 290px); }
+.p4-mail { position: absolute; z-index: 1; width: clamp(64px, 15%, 130px); filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45)); }
+.p4-mail.left { left: 5%; }
+.p4-mail.right { right: 5%; }
+.p4-santa { position: absolute; bottom: 3%; left: 50%; width: clamp(220px, 58%, 380px); max-width: calc(100% - 24px); }
+.p4-santa > div { transform-origin: 50% 100%; }
+.p4-thought {
+  position: absolute;
+  top: 24%;
+  z-index: 3;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #fff8e1;
+  color: #8b1426;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1rem, 2.6vw, 1.3rem);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+}
+.p4-skip {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid rgba(255, 236, 200, 0.6);
+  border-radius: 999px;
+  background: rgba(6, 11, 22, 0.6);
+  color: #fff;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.p4-skip:hover { background: rgba(6, 11, 22, 0.8); }
+/* Phones (the stage is narrower than Santa's chair plus the button): the skip moves out of the stage to Pip's
+   empty spot beside the title. Exactly one of the two is ever displayed. */
+.p4-skip-top { display: none; }
+@media (max-width: 639px) {
+  .p4-stage .p4-skip { display: none; }
+  .p4-room[data-scene='sending'] .p4-pip-away { display: none; }
+  .p4-skip.p4-skip-top {
+    display: block;
+    position: static;
+    flex: none;
+    align-self: center;
+    width: 112px;
+    min-height: 56px;
+    padding: 6px 10px;
+    font-size: 0.95rem;
+    line-height: 1.15;
+    background: rgba(6, 11, 22, 0.72);
+  }
+}
+.p4-skip:focus-visible { outline: 3px solid #ffd76a; outline-offset: 3px; }
+
+/* The reply on the desk, and the picture buttons under it. */
+.p4-reply-wrap { max-width: 768px; margin: 0 auto; }
+.p4-actions { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.p4-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 6px 20px 6px 8px;
+  border: 3px solid #c8861c;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 25%, #fffaf0, #f3dfb0 70%, #e2c07c);
+  color: #3b2412;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #7a4f0a, 0 10px 20px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.75);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.p4-chip img { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); }
+.p4-chip:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #7a4f0a, 0 4px 10px rgba(0, 0, 0, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.75); }
+.p4-chip:focus-visible { outline: 3px solid #ffd76a; outline-offset: 4px; }
+.p4-chip:disabled { opacity: 0.7; cursor: default; }
+.p4-chip-gold { background: radial-gradient(circle at 30% 25%, #fff3c4, #ffd76a 60%, #e0a52a); }
+.p4-keep { margin-top: 20px; padding: 16px; border-radius: 22px; text-align: center; background: rgba(30, 12, 2, 0.6); box-shadow: inset 0 0 0 2px rgba(255, 215, 140, 0.25); }
+
+@media (prefers-reduced-motion: reduce) {
+  .p4-seal-btn:not(:disabled) .p4-seal { animation: none; }
+  .p4-burst, .p4-seal-ring { animation: none; display: none; }
+  .p4-sticker, .p4-sticker-art, .p4-chip { transition: none; }
+}
+
+/* The postmark book: a stamp album with a leather cover and a cream page (postmark-book.tsx). */
+.p4-album.p4-album {
+  padding: 10px;
+  border-radius: 28px;
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 6px), linear-gradient(180deg, #6a1f2e, #3b0f1a);
+  box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.8), inset 0 2px 0 rgba(255, 255, 255, 0.12);
+}
+.p4-album-page {
+  position: relative;
+  padding: 20px 16px 24px;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #fdf3dc, #f2dfb3);
+  box-shadow: inset 0 0 0 2px rgba(200, 134, 28, 0.55), inset 0 0 0 6px #fbefd2, inset 0 0 0 7px rgba(179, 18, 43, 0.35);
+}
+@media (min-width: 640px) { .p4-album-page { padding: 28px 30px 32px; } }
+.p4-album-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 4px 8px;
+  border-radius: 18px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+a.p4-album-slot:hover { background: rgba(255, 255, 255, 0.5); }
+a.p4-album-slot:active { transform: scale(0.97); }
+a.p4-album-slot:focus-visible { outline: 3px solid #b8202f; outline-offset: 2px; }
+.p4-album-ghost {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  object-fit: contain;
+  opacity: 0.5;
+  filter: grayscale(0.35);
+}
+.p4-album-go {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #b8202f;
+  color: #fff;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* Phones and tablets: 'Seal it' sits in the letter right under the wishes (in the page flow, never over a
+   line or field) and takes the child to the big wax seal. Wide screens show the seal near enough already. */
+.p4-seal-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 12px 0 0 auto;
+  padding: 3px 16px 3px 3px;
+  border: 2px solid #e8c36a;
+  border-radius: 999px;
+  background: #fff6df;
+  color: #8b1426;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #b88a2c, 0 6px 12px rgba(40, 12, 0, 0.25);
+}
+.p4-seal-jump:focus-visible { outline: 3px solid #b8202f; outline-offset: 3px; }
+.p4-seal-jump-wax {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  font-size: 1.15rem;
+  color: #ffd9d9;
+  transform: rotate(-8deg);
+}
+fieldset > .p4-seal-jump { display: flex; width: fit-content; }
+@media (min-width: 1024px) { fieldset > .p4-seal-jump { display: none; } }
+
+/* With the reply in hand Pip sits and breathes (a slow, small bob after he has landed), so the room stays
+   alive while the child reads. Off under reduced motion. */
+.p4-room[data-scene='reply'] .p4-pip { animation: p4-pip-idle 3.4s ease-in-out 0.9s infinite; }
+@keyframes p4-pip-idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.p4-calm[data-scene='reply'] .p4-pip { animation: none; }
+@media (prefers-reduced-motion: reduce) { .p4-room[data-scene='reply'] .p4-pip { animation: none; } }

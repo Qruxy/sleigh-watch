@@ -11,6 +11,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { asset } from '@/lib/asset';
 import { CAM_SHOTS, drawTypedLetter, preloadCam, renderCam, type CamShot, type TypedLetter } from '@/lib/cam/composite';
 import { LetterScanner, readPhoto } from './letter-scanner';
+import dynamic from 'next/dynamic';
+
+// The tape player and its GIF maker load only once there are pictures to play.
+const CamTapes = dynamic(() => import('./cam-tapes').then((m) => m.CamTapes), { ssr: false });
+import type { Letter } from '@/lib/letters/compose';
 import { useDialogFocus } from '@/components/use-dialog';
 
 const LETTER_KEY = 'sleighwatch-letter-v1';
@@ -37,6 +42,8 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
   const [typed, setTyped] = useState<TypedLetter | null>(null);
   const [photo, setPhoto] = useState<ImageData | null>(null);
   const [feeds, setFeeds] = useState<Feed[]>([]);
+  const [page, setPage] = useState<HTMLCanvasElement | null>(null);
+  const [spoken, setSpoken] = useState<Letter | null>(null);
   const [online, setOnline] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
   useDialogFocus(lightbox, open != null);
@@ -65,8 +72,10 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
 
   useEffect(() => () => feeds.forEach((f) => URL.revokeObjectURL(f.url)), [feeds]);
 
-  const connect = useCallback(async (page: HTMLCanvasElement) => {
+  const connect = useCallback(async (page: HTMLCanvasElement, words: Letter | null = null) => {
     setScene('connecting');
+    setPage(page);
+    setSpoken(words);
     setError('');
     setOnline(0);
     section.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
@@ -96,7 +105,12 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
 
   const useTyped = async () => {
     if (!typed) return;
-    try { await connect(await drawTypedLetter(typed)); } catch (err) { console.error(err); setError('Could not draw the letter. Please try again.'); }
+    let words: Letter | null = null;
+    try {
+      const raw = JSON.parse(localStorage.getItem(LETTER_KEY) ?? 'null') as Partial<Letter> | null;
+      words = { name: typed.name ?? '', town: raw?.town ?? '', deed: typed.deed ?? '', wishes: typed.wishes ?? [], note: typed.note ?? '' };
+    } catch { words = { name: typed.name ?? '', town: '', deed: typed.deed ?? '', wishes: typed.wishes ?? [], note: typed.note ?? '' }; }
+    try { await connect(await drawTypedLetter(typed), words); } catch (err) { console.error(err); setError('Could not draw the letter. Please try again.'); }
   };
 
   const onFile = async (f: File | undefined) => {
@@ -201,7 +215,13 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
               <p className="text-center font-display text-xl font-bold text-white">
                 Caught on camera! {name ? `Santa is reading ${name}’s letter.` : 'Santa is reading your letter.'}
               </p>
-              <ul className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
+              {page && (
+                <div className="mt-5">
+                  <CamTapes page={page} name={name || spoken?.name || ''} letter={spoken} preview={!unlocked} payUrl={PAY_URL} reducedMotion={reducedMotion} />
+                </div>
+              )}
+              <h3 className="mt-10 text-center font-display text-lg font-bold text-slate-200">Six more cameras caught it too</h3>
+              <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
                 {feeds.map((f, i) => (
                   <motion.li key={f.shot.id} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: reducedMotion ? 0 : i * 0.12 }}>
                     <button type="button" onClick={() => setOpen(i)} className="press group relative block w-full overflow-hidden rounded-xl border border-white/10 bg-black text-left focus-visible:ring-2 focus-visible:ring-amber-300">
@@ -225,7 +245,7 @@ export function NorthPoleCam({ name, reducedMotion }: { name: string; reducedMot
                     Get all 6 without the PREVIEW stamp
                   </a>
                 )}
-                <button type="button" onClick={() => { setScene('choose'); setFeeds([]); }} className="press min-h-[52px] rounded-full border border-white/20 px-6 font-semibold text-slate-200 hover:bg-white/5">
+                <button type="button" onClick={() => { setScene('choose'); setFeeds([]); setPage(null); }} className="press min-h-[52px] rounded-full border border-white/20 px-6 font-semibold text-slate-200 hover:bg-white/5">
                   Try another letter
                 </button>
               </div>

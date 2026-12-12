@@ -78,7 +78,7 @@ export function SantaHero({ now, ready, state, name, practicing, bedtime, reduce
         {/* Soft dark pool behind the words so they read over the painting. */}
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[85%] w-[min(100%,760px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(6,11,22,0.78)_0%,rgba(6,11,22,0.55)_45%,rgba(6,11,22,0)_72%)]" />
         <p className="font-display text-sm font-semibold tracking-wide text-amber-300">
-          {live ? 'Christmas Eve 2026 · Live from the sleigh' : state.phase === 'home' ? 'Christmas 2026 · Back at the North Pole' : 'Christmas Eve 2026 · Countdown from the North Pole'}
+          <span className="hidden sm:inline">{live ? 'Christmas Eve 2026 · ' : state.phase === 'home' ? 'Christmas 2026 · ' : 'Christmas Eve 2026 · '}</span>{live ? 'Live from the sleigh' : state.phase === 'home' ? 'Back at the North Pole' : 'Countdown from the North Pole'}
         </p>
         <h1 id="santa-title" className="mx-auto mt-3 max-w-3xl font-display text-5xl font-bold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] sm:text-6xl lg:text-7xl">
           Sleigh Watch

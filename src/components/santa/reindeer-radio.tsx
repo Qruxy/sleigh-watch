@@ -122,7 +122,7 @@ export function ReindeerRadio({ state, name, homeStopId, wish, reducedMotion }: 
                   {m.at && <span className="text-[#6b4a2b]"> · {timeIn(m.at)}</span>}
                 </p>
                 <p className="mt-0.5 text-[15px] leading-snug">{m.text}</p>
-                {m === msgs[0] && <ReadAloud text={`${m.who} says: ${m.text}`} label="Play message" className="-ml-1 mt-1 min-h-[36px] bg-[#1f6b3a]/10 px-3 text-[#1f6b3a] hover:bg-[#1f6b3a]/20" />}
+                {m === msgs[0] && <ReadAloud who="reindeer" text={m.text} label="Play message" className="-ml-1 mt-1 min-h-[36px] bg-[#1f6b3a]/10 px-3 text-[#1f6b3a] hover:bg-[#1f6b3a]/20" />}
               </div>
             </motion.li>
           ))}

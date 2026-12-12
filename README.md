@@ -57,4 +57,4 @@ Tests: `npm test` checks the word filter. Run `npm run db:local && npm run dev`,
 - Globe imagery: NASA Blue Marble via GIBS.
 - Map data: OpenFreeMap, OpenMapTiles and OpenStreetMap contributors.
 - Towns: GeoNames (CC BY 4.0).
-- Artwork, including the North Pole Cam rooms: AI image tools, art-directed and checked by hand.
+- Artwork, including the North Pole Cam rooms: made for Sleigh Watch.

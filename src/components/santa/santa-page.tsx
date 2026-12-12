@@ -221,7 +221,7 @@ export function SantaPage() {
         </div>
       )}
 
-      <div id="spotter" className="container mx-auto mt-14 grid scroll-mt-20 gap-6 px-4 lg:grid-cols-2">
+      <div id="spotter" className="container mx-auto mt-14 grid scroll-mt-20 gap-6 px-4 lg:grid-cols-2 lg:items-start">
         {loaded ? (
           <SpotterCard
             key={spotter.name ? 'set' : 'new'}

@@ -78,21 +78,33 @@ export interface RenderOptions {
   /** Draw a PREVIEW stamp (when full pictures are a paid extra). */
   preview?: boolean;
   seed?: number;
+  /** Leave off the camera's writing (the clip player draws its own, live). */
+  bare?: boolean;
 }
 
+/** A frame of a clip: like a camera photo, but `quad` is null when no letter is in shot. */
+export interface FrameShot { id: string; w: number; h: number; quad: Pt[] | null; box: [number, number, number, number] | null; tint: [number, number, number] | null }
+
 export async function renderCam(
-  shot: CamShot,
+  shot: CamShot | FrameShot,
   letter: CanvasImageSource & { width: number; height: number },
   opts: RenderOptions = {},
 ): Promise<HTMLCanvasElement> {
-  const [base, key] = await Promise.all([load(asset(`/cam/${shot.id}.webp`)), load(asset(`/cam/${shot.id}-key.png`))]);
+  const hasLetter = !!(shot.quad && shot.box && shot.tint);
+  const [base, key] = await Promise.all([load(asset(`/cam/${shot.id}.webp`)), hasLetter ? load(asset(`/cam/${shot.id}-key.png`)) : Promise.resolve(null)]);
   const c = document.createElement('canvas');
   c.width = shot.w;
   c.height = shot.h;
   const ctx = ctx2d(c);
   ctx.drawImage(base, 0, 0, shot.w, shot.h);
 
-  // 1. The letter on the sheet.
+  if (hasLetter && key) placeLetter(ctx, shot as CamShot, key, letter);
+  finishCamera(ctx, shot, opts);
+  return c;
+}
+
+/** 1. The letter on the sheet. */
+function placeLetter(ctx: CanvasRenderingContext2D, shot: CamShot, key: HTMLImageElement, letter: CanvasImageSource & { width: number; height: number }) {
   const [bx, by, bw, bh] = shot.box;
   const k = document.createElement('canvas');
   k.width = bw; k.height = bh;
@@ -125,7 +137,9 @@ export async function renderCam(
     }
   }
   ctx.putImageData(region, bx, by);
+}
 
+function finishCamera(ctx: CanvasRenderingContext2D, shot: CamShot | FrameShot, opts: RenderOptions) {
   // 2. The camera: grain everywhere, a darker edge, a faint scan line.
   const all = ctx.getImageData(0, 0, shot.w, shot.h);
   const d = all.data;
@@ -144,6 +158,8 @@ export async function renderCam(
     }
   }
   ctx.putImageData(all, 0, 0);
+  if (opts.bare) return;
+  const cam = shot as CamShot;
 
   // 3. The camera's own writing.
   const mono = '"DejaVu Sans Mono", "Menlo", "Consolas", monospace';
@@ -155,9 +171,9 @@ export async function renderCam(
   ctx.beginPath(); ctx.arc(46, 52, 11, 0, Math.PI * 2); ctx.fill();
   ctx.fillText('REC', 66, 37);
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  ctx.fillText(`NORTH POLE ${shot.label}`, 150, 37);
+  ctx.fillText(`NORTH POLE ${cam.label}`, 150, 37);
   ctx.textAlign = 'right';
-  ctx.fillText(`24-12-2026  ${shot.time}`, shot.w - 36, shot.h - 66);
+  ctx.fillText(`24-12-2026  ${cam.time}`, shot.w - 36, shot.h - 66);
   ctx.textAlign = 'left';
   ctx.font = `600 24px ${mono}`;
   ctx.fillStyle = 'rgba(255,255,255,0.7)';
@@ -178,7 +194,6 @@ export async function renderCam(
     ctx.fillText('PREVIEW', 0, 0);
     ctx.restore();
   }
-  return c;
 }
 
 export interface TypedLetter { name: string; deed: string; wishes: string[]; note: string }

@@ -9,7 +9,8 @@
  * The letter is saved in this browser only; the reply is composed on the device.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ReadAloud } from '@/components/read-aloud';
+import { ReadAloud, useSpeakingLine } from '@/components/read-aloud';
+import { letterScript, replyScript } from '@/lib/letters/voice-script';
 import NextImage from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
 import { asset } from '@/lib/asset';
@@ -241,7 +242,7 @@ export function SantaMailroom({ name, town, lat, lon, reducedMotion, onName }: P
         )}
 
         {scene === 'reply' && reply && (
-          <ReplyLetter key="reply" reply={reply} name={letter.name} reducedMotion={reducedMotion} onAgain={again} />
+          <ReplyLetter key="reply" reply={reply} letter={letter} name={letter.name} reducedMotion={reducedMotion} onAgain={again} />
         )}
       </AnimatePresence>
     </section>
@@ -385,8 +386,9 @@ function Snow({ reducedMotion }: { reducedMotion: boolean }) {
   );
 }
 
-function ReplyLetter({ reply, name, reducedMotion, onAgain }: { reply: Reply; name: string; reducedMotion: boolean; onAgain: () => void }) {
+function ReplyLetter({ reply, letter, name, reducedMotion, onAgain }: { reply: Reply; letter: Letter; name: string; reducedMotion: boolean; onAgain: () => void }) {
   const paper = useRef<HTMLDivElement>(null);
+  const reading = useSpeakingLine('santa-reply');
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState('');
   const [note, setNote] = useState('');
@@ -423,9 +425,13 @@ function ReplyLetter({ reply, name, reducedMotion, onAgain }: { reply: Reply; na
           <h3 tabIndex={-1} ref={(el) => el?.focus({ preventScroll: true })} className="font-display text-sm font-bold uppercase tracking-[0.2em] text-[#8b1426] outline-none">
             From the desk of Santa Claus · North Pole
           </h3>
+          <div className="mt-3 flex flex-wrap gap-2 font-sans">
+            <ReadAloud id="santa-reply" lines={replyScript(reply)} label="Santa reads his reply" className="bg-[#8b1426] text-white hover:bg-[#a3192e]" />
+            <ReadAloud id="santa-reads-letter" lines={letterScript(letter)} label="Santa reads your letter" className="bg-[#8b1426]/10 text-[#8b1426] hover:bg-[#8b1426]/20" />
+          </div>
           <div className="mt-4 space-y-3 text-xl leading-snug sm:text-2xl">
             {lines.map((text, i) => (
-              <motion.p key={i} initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.5 + i * step, duration: 0.6 }}>
+              <motion.p key={i} initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.5 + i * step, duration: 0.6 }} className={`-mx-2 rounded-lg px-2 transition-colors duration-300 ${reading === i ? 'bg-amber-200/60' : ''}`}>
                 {text}
               </motion.p>
             ))}
@@ -446,14 +452,13 @@ function ReplyLetter({ reply, name, reducedMotion, onAgain }: { reply: Reply; na
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-        <ReadAloud text={[...lines, 'Love, Santa.', reply.ps.text].join(' ')} label="Read Santa’s letter to me" className="min-h-[52px] bg-[#fdf0cf] px-5 text-base text-[#8b1426] hover:bg-white" />
-        <button type="button" onClick={save} disabled={busy} className="press min-h-[52px] rounded-full bg-gold px-6 font-display text-lg font-bold text-[#1b1300] hover:bg-amber-200 disabled:opacity-60">
+        <a href="#cam" className="press inline-flex min-h-[56px] items-center gap-2 rounded-full bg-gold px-7 font-display text-lg font-bold text-[#1b1300] shadow-[0_0_28px_-6px_rgba(251,191,36,0.8)] hover:bg-amber-200">
+          <span aria-hidden="true" className="cam-rec h-2.5 w-2.5 rounded-full bg-red-600" /> Catch Santa reading it
+        </a>
+        <button type="button" onClick={save} disabled={busy} className="press min-h-[52px] rounded-full border border-white/25 px-6 font-display text-base font-bold text-white hover:bg-white/10 disabled:opacity-60">
           {busy ? 'Making the picture…' : 'Keep Santa’s letter'}
         </button>
-        <a href="#cam" className="press inline-flex min-h-[52px] items-center gap-2 rounded-full bg-[#1f7a5a] px-6 font-display text-lg font-bold text-white shadow-[0_0_24px_-6px_rgba(52,211,153,0.8)] hover:bg-[#23906a]">
-          <span aria-hidden="true" className="cam-rec h-2.5 w-2.5 rounded-full bg-red-400" /> Catch Santa reading it
-        </a>
-        <button type="button" onClick={onAgain} className="press min-h-[52px] rounded-full border border-white/25 px-6 font-display text-lg font-bold text-white hover:bg-white/10">
+        <button type="button" onClick={onAgain} className="min-h-[52px] px-3 font-display text-base font-bold text-slate-300 underline decoration-white/30 underline-offset-4 hover:text-white">
           Write another letter
         </button>
       </div>

@@ -43,7 +43,7 @@ export function SantaStatus({ state, now, practicing, home }: Props) {
   const here = state.lastIndex >= 0 ? STOPS[state.lastIndex] : null;
   const next = state.nextIndex >= 0 ? STOPS[state.nextIndex] : null;
   let where: React.ReactNode;
-  if (state.phase === 'preflight') where = 'At the North Pole';
+  if (state.phase === 'preflight') where = <><span className="sm:hidden">North Pole</span><span className="hidden sm:inline">At the North Pole</span></>;
   else if (state.phase === 'home') where = 'Home at the North Pole';
   else if (state.landed && here) where = <>Landed in {here.name}<span className="hidden sm:inline">, {here.country}</span></>;
   else if (here) where = <>Flying from {here.name}<span className="hidden sm:inline">, {here.country}</span></>;
@@ -82,8 +82,8 @@ export function SantaStatus({ state, now, practicing, home }: Props) {
       {state.phase === 'preflight' && !practicing ? (
         <>
           {adventDay(now) > 0 ? (
-            <Tile icon="icon-gift" label="Advent calendar">
-              <a href="#advent" className="underline decoration-amber-300/50 underline-offset-4 hover:text-amber-100">Door {adventDay(now)} today</a>
+            <Tile icon="icon-gift" label={<><span className="sm:hidden">Advent</span><span className="hidden sm:inline">Advent calendar</span></>}>
+              <a href="#advent" className="underline decoration-amber-300/50 underline-offset-4 hover:text-amber-100">Door {adventDay(now)}<span className="hidden sm:inline"> today</span></a>
             </Tile>
           ) : (
             <Tile icon="icon-gift" label="Takeoff">

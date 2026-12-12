@@ -1,52 +1,51 @@
 'use client';
 
 /**
- * "Read it to me": the browser's own speech voice reads text aloud, so children
- * who cannot read yet get the letters, doors and radio too. Runs on the device;
- * nothing is sent anywhere. Hidden where the browser has no speech.
+ * "Read it to me": Santa, an elf or a reindeer reads text aloud in their own
+ * voice (the device's speech; nothing is sent anywhere), so children who
+ * cannot read yet get the letters, doors and radio too. Hidden where the
+ * browser has no speech.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { canSpeak, onSpeech, speak, speakingId, stopSpeaking, type Line, type Role } from '@/lib/voice';
 
-/** The utterance speaking right now, page-wide, so one button never stops another's voice by mistake. */
-let current: SpeechSynthesisUtterance | null = null;
-
-function pickVoice(): SpeechSynthesisVoice | undefined {
-  const voices = window.speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
-  return voices.find((v) => /natural|enhanced|premium/i.test(v.name))
-    ?? voices.find((v) => /google|samantha|daniel|serena|karen|moira/i.test(v.name))
-    ?? voices.find((v) => v.lang === navigator.language)
-    ?? voices[0];
+/** Which line of a script is being read right now (-1 when silent). */
+export function useSpeakingLine(id: string): number {
+  const [line, setLine] = useState(-1);
+  useEffect(() => onSpeech((s) => setLine(s.id === id ? s.line : -1)), [id]);
+  return line;
 }
 
-export function ReadAloud({ text, label = 'Read it to me', className = '' }: { text: string; label?: string; className?: string }) {
+interface Props {
+  /** A whole script, or one text read by `who`. */
+  lines?: Line[];
+  text?: string;
+  who?: Role;
+  /** Give a stable id to highlight lines with useSpeakingLine. */
+  id?: string;
+  label?: string;
+  className?: string;
+}
+
+export function ReadAloud({ lines, text = '', who = 'narrator', id, label = 'Read it to me', className = '' }: Props) {
+  const auto = useId();
+  const key = id ?? auto;
   const [able, setAble] = useState(false);
   const [talking, setTalking] = useState(false);
 
-  const mine = useRef<SpeechSynthesisUtterance | null>(null);
-
   useEffect(() => {
-    setAble('speechSynthesis' in window);
-    // Leaving the page section stops only our own voice.
-    return () => { if (mine.current && current === mine.current) { window.speechSynthesis.cancel(); current = null; } };
-  }, []);
+    setAble(canSpeak());
+    const off = onSpeech((s) => setTalking(s.id === key));
+    return () => { off(); };
+  }, [key]);
+  // Leaving the page stops our own voice only (checked at unmount, not on every change).
+  useEffect(() => () => { if (speakingId() === key) stopSpeaking(); }, [key]);
 
   if (!able) return null;
 
   const toggle = () => {
-    const s = window.speechSynthesis;
-    if (talking && current === mine.current) { s.cancel(); current = null; setTalking(false); return; }
-    s.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/[“”"]/g, ''));
-    u.rate = 0.9;
-    u.pitch = 1.05;
-    const v = pickVoice();
-    if (v) u.voice = v;
-    u.onend = () => { if (current === u) current = null; setTalking(false); };
-    u.onerror = () => { if (current === u) current = null; setTalking(false); };
-    mine.current = u;
-    current = u;
-    setTalking(true);
-    s.speak(u);
+    if (talking) { stopSpeaking(); return; }
+    void speak(key, lines ?? [{ who, text }]);
   };
 
   return (

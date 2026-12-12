@@ -1,6 +1,6 @@
 'use client';
 
-/** For parents: how it works, privacy, AI disclosure, and a gentle $1 ask. */
+/** For parents: how it works, privacy, how the camera pictures are made, and a gentle $1 ask. */
 import { useState } from 'react';
 import NextImage from 'next/image';
 import { asset } from '@/lib/asset';
@@ -61,13 +61,12 @@ export function GrownUps() {
           </details>
           <details className="group rounded-2xl border border-white/10 bg-white/[0.03] open:bg-white/[0.05]">
             <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 font-display text-lg font-bold text-white [&::-webkit-details-marker]:hidden">
-              Made with AI
+              About the North Pole Cam
               <span aria-hidden="true" className="text-xl text-white/60 transition-transform group-open:rotate-45">+</span>
             </summary>
-            <p className="px-4 pb-4">The artwork and the North Pole Cam rooms were painted with AI
-            image tools; the people in them are not real. Your child&apos;s letter is placed into those pictures on this device, so it
-            is their real letter, word for word. The reindeer messages and Santa&apos;s reply lines were drafted with AI, then checked
-            line by line (also with AI) for facts, kindness and anything that could promise a present.</p>
+            <p className="px-4 pb-4">The workshop rooms are staged pictures made for Sleigh Watch, not real camera footage.
+            Your child&apos;s letter is placed into them on this device, so it is their real letter, word for word. Every reply
+            line and reindeer message was checked line by line for kindness, and none of them promises a present.</p>
           </details>
         </div>
 

@@ -15,6 +15,8 @@ export interface SantaClock {
   /** False on the server render and the first client render (clock not started). */
   ready: boolean;
   practicing: boolean;
+  /** True when the clock moves with real time (not pinned to one instant). */
+  running: boolean;
   /** 0..1 progress through a practice flight. */
   practiceProgress: number;
   startPractice: () => void;
@@ -80,6 +82,7 @@ export function useSantaClock(): SantaClock {
     now,
     ready,
     practicing: practiceStart !== null,
+    running: !pinned.current || pinned.current.run,
     practiceProgress: practiceStart !== null ? (now - TAKEOFF) / (HOME - TAKEOFF) : 0,
     startPractice,
     stopPractice,

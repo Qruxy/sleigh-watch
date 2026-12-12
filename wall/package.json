@@ -1,0 +1,15 @@
+{
+  "name": "sleigh-watch-wall",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8871",
+    "db:local": "wrangler d1 execute sleigh-watch-wall --local --file=schema.sql",
+    "db:remote": "wrangler d1 execute sleigh-watch-wall --remote --file=schema.sql",
+    "deploy": "wrangler deploy",
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

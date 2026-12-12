@@ -63,7 +63,7 @@ export async function drawCertificate(name: string, place: string): Promise<Blob
   ctx.fillStyle = '#2a2a2a';
   ctx.font = `34px ${serif}`;
   const lines = [
-    'for keeping watch over the night sky',
+    'for keeping watch for the sleigh on Christmas Eve',
     `from ${place} on Christmas Eve 2026,`,
     'helping Santa\'s sleigh find its way home.',
   ];

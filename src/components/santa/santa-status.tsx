@@ -10,9 +10,24 @@ interface Props {
   state: SantaState;
   now: number;
   practicing: boolean;
+  /** The family's town and Santa's time there, for the before-takeoff tiles. */
+  home: { label: string; arrival: number; tz: string } | null;
 }
 
-function Tile({ icon, label, children }: { icon: string; label: string; children: React.ReactNode }) {
+/** Today's advent door (1 to 24) in the viewer's own calendar, or 0 outside December 1 to 24. */
+function adventDay(now: number): number {
+  const d = new Date(now);
+  return d.getMonth() === 11 && d.getDate() <= 24 ? d.getDate() : 0;
+}
+
+/** A big number short enough for a phone tile: 1.93 billion, 482 million. */
+function compact(n: number): string {
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)} billion`;
+  if (n >= 1e6) return `${Math.round(n / 1e6)} million`;
+  return fmtInt(n);
+}
+
+function Tile({ icon, label, children }: { icon: string; label: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-[#081329]/85 px-3 py-2.5 backdrop-blur-md sm:px-4 sm:py-3">
       <NextImage src={asset(`/img/${icon}.webp`)} alt="" width={44} height={44} className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
@@ -24,14 +39,14 @@ function Tile({ icon, label, children }: { icon: string; label: string; children
   );
 }
 
-export function SantaStatus({ state, now, practicing }: Props) {
+export function SantaStatus({ state, now, practicing, home }: Props) {
   const here = state.lastIndex >= 0 ? STOPS[state.lastIndex] : null;
   const next = state.nextIndex >= 0 ? STOPS[state.nextIndex] : null;
-  let where: string;
+  let where: React.ReactNode;
   if (state.phase === 'preflight') where = 'At the North Pole';
   else if (state.phase === 'home') where = 'Home at the North Pole';
-  else if (state.landed && here) where = `Landed in ${here.name}`;
-  else if (here) where = here.name.length > 10 ? `Left ${here.name}` : `Leaving ${here.name}`;
+  else if (state.landed && here) where = <>Landed in {here.name}<span className="hidden sm:inline">, {here.country}</span></>;
+  else if (here) where = <>Flying from {here.name}<span className="hidden sm:inline">, {here.country}</span></>;
   else where = 'Flying south from the Pole';
 
   let nextText: string;
@@ -45,33 +60,54 @@ export function SantaStatus({ state, now, practicing }: Props) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" aria-live="polite" aria-atomic="false">
       <Tile icon="icon-star" label="Santa is">{where}</Tile>
-      <Tile icon="icon-clock" label={state.phase === 'preflight' ? `First stop (your time)` : 'Next stop'}>
-        <span title={next ? `${next.name}, ${next.country}` : undefined}>{nextText}</span>
-      </Tile>
+      {state.phase === 'preflight' && !practicing && home ? (
+        <Tile icon="icon-clock" label={<><span className="sm:hidden">Reaches {home.label}</span><span className="hidden sm:inline">Santa reaches {home.label}</span></>}>
+          <span className="whitespace-nowrap">{timeIn(home.arrival, home.tz)}</span>
+        </Tile>
+      ) : state.phase === 'flying' && !practicing && home && home.arrival > now ? (
+        <Tile icon="icon-clock" label={`Santa reaches ${home.label} in`}>
+          <span className="tabular-nums">{shortIn(home.arrival - now)}</span>
+        </Tile>
+      ) : state.phase === 'flying' && !practicing && home ? (
+        <Tile icon="icon-clock" label={home.label}>
+          <span>Santa has been! Shhh…</span>
+        </Tile>
+      ) : (
+        <Tile icon="icon-clock" label={state.phase === 'preflight' ? `First stop (your time)` : 'Next stop'}>
+          <span title={next ? `${next.name}, ${next.country}` : undefined}>{nextText}</span>
+        </Tile>
+      )}
       {/* Before takeoff, gifts and miles would sit at 0 all December: show the
           countdown and the trip ahead instead. */}
       {state.phase === 'preflight' && !practicing ? (
         <>
-          <Tile icon="icon-gift" label="Takeoff in">
-            <span className="tabular-nums">{shortIn(TAKEOFF - now).replace(/^(\d+)h/, (_, h) => (Number(h) >= 48 ? `${Math.floor(Number(h) / 24)} days ` : `${h}h`)).replace(/ \d+m$/, '')}</span>
-          </Tile>
-          <Tile icon="icon-telescope" label="Trip tonight">
-            <span className="tabular-nums">{STOPS.length} stops</span>
+          {adventDay(now) > 0 ? (
+            <Tile icon="icon-gift" label="Advent calendar">
+              <a href="#advent" className="underline decoration-amber-300/50 underline-offset-4 hover:text-amber-100">Door {adventDay(now)} today</a>
+            </Tile>
+          ) : (
+            <Tile icon="icon-gift" label="Takeoff">
+              <span>Christmas Eve</span>
+            </Tile>
+          )}
+          <Tile icon="icon-route" label="Trip tonight">
+            <span className="tabular-nums">{STOPS.length.toLocaleString('en-US')} towns</span>
           </Tile>
         </>
       ) : (
         <>
           <Tile icon="icon-gift" label="Gifts delivered">
-            <span className="tabular-nums">{fmtInt(state.gifts)}</span>
+            <span className="tabular-nums sm:hidden">{compact(state.gifts)}</span>
+            <span className="hidden tabular-nums sm:inline">{fmtInt(state.gifts)}</span>
           </Tile>
-          <Tile icon="icon-telescope" label="Miles flown">
+          <Tile icon="icon-route" label="Miles flown">
             <span className="tabular-nums">{fmtInt(miles)}</span>
           </Tile>
         </>
       )}
       {state.phase === 'preflight' && !practicing && (
         <p className="col-span-2 text-center text-xs text-slate-300 lg:col-span-4">
-          Takeoff is set for {timeIn(TAKEOFF)} your time on Christmas Eve. Times on this page are in your own clock.
+          Santa takes off from the North Pole at {timeIn(TAKEOFF)} on Christmas Eve, your time.
         </p>
       )}
     </div>

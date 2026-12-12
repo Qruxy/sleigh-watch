@@ -11,8 +11,8 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
-import { STOPS, POLE, RECENT_LEGS, trailCoords, type SantaState } from '@/lib/santa/route';
-import { nightPolygon } from '@/lib/santa/sky';
+import { STOPS, POLE, RECENT_LEGS, santaAt, trailCoords, type SantaState } from '@/lib/santa/route';
+import { NIGHT_BOUNDS, paintNight } from '@/lib/santa/sun';
 import { asset } from '@/lib/asset';
 
 // MapLibre 6 loads its tile worker (an ES module) from a URL. `npm run build`
@@ -38,12 +38,34 @@ export interface SantaGlobeProps {
   flyHomeSignal: number;
   /** Fast updates during a practice flight. */
   fast: boolean;
+  /** The clock runs in real time, so the sleigh can glide between ticks. */
+  running: boolean;
   reducedMotion: boolean;
 }
 
 const emptyFC = (): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: [] });
 
-export default function SantaGlobe({ sayings, state, now, follow, onUserMove, home, flyHomeSignal, fast, reducedMotion }: SantaGlobeProps) {
+/** At the Pole the camera looks down on the workshop from a little higher up. */
+const POLE_VIEW: [number, number] = [-20, 73];
+/** Where the parked sleigh waits: on the runway beside the workshop. */
+const PARKED: [number, number] = [38, 83.2];
+/** Fill the frame: a big globe on desktop, the whole Earth on a phone. */
+function zoomFor(width: number, phase: SantaState['phase']): number {
+  const base = width > 900 ? 2.6 : width > 600 ? 2.0 : 1.35;
+  // At the Pole the camera pulls back to show the whole top of the world.
+  const back = width > 900 ? 1.25 : width > 600 ? 0.8 : 0.55;
+  return phase === 'flying' ? base : base - back;
+}
+
+/** The night picture as a data URL (a 512 px Mercator square, about 30 kB). */
+let nightCanvas: HTMLCanvasElement | null = null;
+function nightUrl(at: number): string {
+  nightCanvas ??= document.createElement('canvas');
+  paintNight(nightCanvas, at);
+  return nightCanvas.toDataURL('image/png');
+}
+
+export default function SantaGlobe({ sayings, state, now, follow, onUserMove, home, flyHomeSignal, fast, running, reducedMotion }: SantaGlobeProps) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const sleighRef = useRef<maplibregl.Marker | null>(null);
@@ -54,6 +76,15 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
   const lastNight = useRef(0);
   const hohoLines = useRef<string[]>([]);
   hohoLines.current = sayings;
+  const workshopLines = useRef<string[]>([]);
+  workshopLines.current = state.phase === 'preflight'
+    ? ['Elves packing the sack: 98% done!', 'Toy test: every yo-yo yo-yos.', 'Cocoa: hot. Cookies: tested twice.', 'Rudolph is polishing his nose.', 'The sleigh bells are tuned to a perfect jingle.']
+    : state.phase === 'home'
+      ? ['The reindeer are fast asleep in the stable.', 'Mrs. Claus made pancakes for everyone.', 'Elves on holiday until next week!']
+      : ['Workshop lights left on so Santa can find home.', 'Elves are watching the sleigh on the big map, just like you.', 'Mrs. Claus is keeping the cocoa warm.'];
+  // Where the sleigh is drawn: it trails gently behind the true position.
+  const shown = useRef<{ lat: number; lon: number } | null>(null);
+  const clockBase = useRef({ now, perf: 0 });
   const onUserMoveRef = useRef(onUserMove);
   onUserMoveRef.current = onUserMove;
 
@@ -65,9 +96,8 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
       map = new maplibregl.Map({
         container: box.current,
         style: STYLE_URL,
-        center: [state.lon, Math.min(state.lat, 60)],
-        // Fill the frame: a big globe on desktop, the whole Earth on a phone.
-        zoom: box.current.clientWidth > 900 ? 2.6 : box.current.clientWidth > 600 ? 2.0 : 1.35,
+        center: state.phase === 'flying' ? [state.lon, Math.min(state.lat, 60)] : POLE_VIEW,
+        zoom: zoomFor(box.current.clientWidth, state.phase),
         attributionControl: false,
         renderWorldCopies: false,
         maxPitch: 0,
@@ -132,14 +162,9 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
         id: 'bluemarble', type: 'raster', source: 'bluemarble',
         paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 4, 1, 6.5, 0], 'raster-saturation': -0.1 },
       }, firstSymbol);
-      // Night: three stacked bands make a soft twilight edge.
-      [0, -6, -12].forEach((alt, i) => {
-        map.addSource(`night${i}`, { type: 'geojson', data: nightPolygon(now, alt) });
-        map.addLayer({
-          id: `night${i}`, type: 'fill', source: `night${i}`,
-          paint: { 'fill-color': '#020611', 'fill-opacity': [0.3, 0.24, 0.24][i], 'fill-antialias': false },
-        }, firstSymbol);
-      });
+      // Night: one picture of the dark side, fading through twilight.
+      map.addSource('night', { type: 'image', url: nightUrl(now), coordinates: NIGHT_BOUNDS });
+      map.addLayer({ id: 'night', type: 'raster', source: 'night', paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, firstSymbol);
       map.addSource('stops', {
         type: 'geojson',
         data: {
@@ -165,8 +190,6 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
           'circle-opacity': ['case', ['boolean', ['feature-state', 'visited'], false], 1, 0.45],
         },
       });
-      map.addSource('trail-old', { type: 'geojson', data: emptyFC() });
-      map.addLayer({ id: 'trail-old', type: 'line', source: 'trail-old', paint: { 'line-color': '#FFE08A', 'line-width': 1, 'line-opacity': 0.16 } });
       map.addSource('trail', { type: 'geojson', data: emptyFC() });
       map.addLayer({ id: 'trail-glow', type: 'line', source: 'trail', paint: { 'line-color': '#FFC61A', 'line-width': 7, 'line-opacity': 0.22, 'line-blur': 4 } });
       map.addLayer({ id: 'trail', type: 'line', source: 'trail', paint: { 'line-color': '#FFE08A', 'line-width': 1.6, 'line-dasharray': [2, 1.5] } });
@@ -204,7 +227,29 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
     el.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); hello(); }
     });
-    sleighRef.current = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([state.lon, state.lat]).addTo(map);
+    sleighRef.current = new maplibregl.Marker({ element: el, anchor: 'center', opacityWhenCovered: 0 }).setLngLat(state.phase === 'flying' ? [state.lon, state.lat] : PARKED).addTo(map);
+
+    // Santa's workshop village at the top of the world: smoke, twinkling
+    // windows, and a status report when tapped.
+    const ws = document.createElement('div');
+    ws.className = 'santa-workshop';
+    ws.tabIndex = 0;
+    ws.setAttribute('role', 'button');
+    ws.setAttribute('aria-label', "Santa's workshop at the North Pole");
+    ws.innerHTML = '<div class="ws-art"></div><span class="ws-smoke s1"></span><span class="ws-smoke s2"></span><span class="ws-smoke s3"></span><span class="ws-label">Santa\u2019s Workshop</span>';
+    const wsBubble = document.createElement('div');
+    wsBubble.className = 'santa-bubble ws-bubble';
+    ws.appendChild(wsBubble);
+    let wsTurn = 0;
+    const report = () => {
+      const lines = workshopLines.current;
+      wsBubble.textContent = lines[wsTurn++ % lines.length];
+      ws.dataset.hoho = '1';
+      window.setTimeout(() => { delete ws.dataset.hoho; }, 2600);
+    };
+    ws.addEventListener('click', (ev) => { ev.stopPropagation(); report(); });
+    ws.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); report(); } });
+    new maplibregl.Marker({ element: ws, anchor: 'bottom', opacityWhenCovered: 0 }).setLngLat([POLE.lon, POLE.lat]).addTo(map);
 
     return () => {
       map.remove();
@@ -216,10 +261,18 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
 
   // Sleigh, trail, visited stops, camera.
   const visitedUpTo = useRef(-1);
+  const lastPhase = useRef<SantaState['phase'] | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    sleighRef.current?.setLngLat([state.lon, state.lat]);
+    clockBase.current = { now, perf: performance.now() };
+    if (state.phase !== 'flying') {
+      shown.current = null;
+      sleighRef.current?.setLngLat(PARKED);
+    } else if (fast || reducedMotion || !running) {
+      shown.current = { lat: state.lat, lon: state.lon };
+      sleighRef.current?.setLngLat([state.lon, state.lat]);
+    }
     if (sleighImg.current) {
       sleighImg.current.dataset.west = state.westward ? '1' : '0';
       sleighImg.current.dataset.landed = state.landed ? '1' : '0';
@@ -229,9 +282,6 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
     const cut = Math.max(0, coords.length - 1 - RECENT_LEGS);
     (map.getSource('trail') as GeoJSONSource | undefined)?.setData({
       type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords.slice(cut) },
-    });
-    (map.getSource('trail-old') as GeoJSONSource | undefined)?.setData({
-      type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords.slice(0, cut + 1) },
     });
     if (state.lastIndex !== visitedUpTo.current) {
       const from = Math.min(visitedUpTo.current, state.lastIndex);
@@ -243,14 +293,42 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
     }
     if (Math.abs(now - lastNight.current) > (fast ? 20 * 60_000 : 60_000)) {
       lastNight.current = now;
-      [0, -6, -12].forEach((alt, i) => (map.getSource(`night${i}`) as GeoJSONSource | undefined)?.setData(nightPolygon(now, alt)));
+      (map.getSource('night') as maplibregl.ImageSource | undefined)?.updateImage({ url: nightUrl(now), coordinates: NIGHT_BOUNDS });
     }
     if (follow) {
-      const center: [number, number] = [state.lon, Math.max(-60, Math.min(state.phase === 'flying' ? 62 : 70, state.lat))];
-      if (fast || reducedMotion) map.jumpTo({ center });
-      else map.easeTo({ center, duration: 900, essential: true });
+      const flying = state.phase === 'flying';
+      const center: [number, number] = flying ? [state.lon, Math.max(-60, Math.min(62, state.lat))] : POLE_VIEW;
+      // Zoom changes only when the sleigh takes off or lands home.
+      const phaseChanged = lastPhase.current !== state.phase;
+      lastPhase.current = state.phase;
+      const zoom = phaseChanged ? zoomFor(box.current?.clientWidth ?? 1200, state.phase) : undefined;
+      if (fast || reducedMotion) map.jumpTo({ center, ...(zoom != null ? { zoom } : {}) });
+      else map.easeTo({ center, ...(zoom != null ? { zoom } : {}), duration: phaseChanged ? 2200 : 900, essential: true });
     }
   }, [state, now, follow, ready, fast, reducedMotion]);
+
+  // Glide: between one-second clock ticks, move the sleigh every frame toward
+  // where it really is, lagging slightly so it drifts instead of jumping.
+  useEffect(() => {
+    if (!ready || fast || reducedMotion || !running) return;
+    let raf = 0;
+    const step = () => {
+      const base = clockBase.current;
+      const target = santaAt(base.now + Math.min(1500, performance.now() - base.perf));
+      if (target.phase !== 'flying') { raf = requestAnimationFrame(step); return; }
+      const cur = shown.current;
+      const far = !cur || Math.abs(cur.lat - target.lat) > 20 || Math.abs(cur.lon - target.lon) > 40;
+      const next = far ? { lat: target.lat, lon: target.lon } : {
+        lat: cur.lat + (target.lat - cur.lat) * 0.08,
+        lon: cur.lon + ((((target.lon - cur.lon) + 540) % 360) - 180) * 0.08,
+      };
+      shown.current = next;
+      sleighRef.current?.setLngLat([next.lon, next.lat]);
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [ready, fast, reducedMotion, running]);
 
   // Home pin.
   useEffect(() => {
@@ -265,7 +343,7 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
     const label = document.createElement('span');
     label.textContent = home.label;
     el.appendChild(label);
-    homeRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([home.lon, home.lat]).addTo(map);
+    homeRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom', opacityWhenCovered: 0 }).setLngLat([home.lon, home.lat]).addTo(map);
   }, [home, ready]);
 
   useEffect(() => {

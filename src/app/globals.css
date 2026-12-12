@@ -20,7 +20,7 @@ html { scroll-behavior: smooth; }
   font-size: 1.15em;
   outline: none;
 }
-.letter-line::placeholder { color: rgba(107, 74, 42, 0.45); }
+.letter-line::placeholder { color: rgba(107, 74, 42, 0.3); }
 .letter-line:focus { border-bottom-color: #b8202f; background: rgba(255, 255, 255, 0.35); border-radius: 6px 6px 0 0; }
 
 .snowflake {
@@ -37,3 +37,30 @@ html { scroll-behavior: smooth; }
   10% { opacity: 1; }
   100% { transform: translate3d(24px, 560px, 0); opacity: 0.2; }
 }
+
+/* North Pole Cam: a blinking record light, scan lines and a little static. */
+.cam-rec { animation: cam-rec 1.4s steps(1, end) infinite; box-shadow: 0 0 8px rgba(239, 68, 68, 0.9); }
+@keyframes cam-rec { 50% { opacity: 0.15; } }
+.cam-scan {
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 3px);
+  mix-blend-mode: overlay;
+}
+.cam-feed { animation: cam-flicker 7s ease-in-out infinite; }
+@keyframes cam-flicker { 0%, 100% { filter: brightness(1); } 47% { filter: brightness(1); } 48% { filter: brightness(1.12); } 49% { filter: brightness(0.94); } 50% { filter: brightness(1); } }
+.cam-static::before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.55'/></svg>");
+  animation: cam-noise 0.4s steps(4) infinite;
+  opacity: 0.5;
+}
+@keyframes cam-noise { 0% { transform: translate(0, 0); } 25% { transform: translate(-8%, 5%); } 50% { transform: translate(6%, -7%); } 75% { transform: translate(-4%, -3%); } 100% { transform: translate(3%, 8%); } }
+@media (prefers-reduced-motion: reduce) { .cam-rec, .cam-feed, .cam-static::before { animation: none; } }
+
+/* Letter Wall: two rows of pinned wishes drifting past. */
+.wall-drift { animation: wall-drift linear infinite; }
+.wall-drift-rev { animation: wall-drift linear infinite reverse; }
+.wall-row:hover .wall-drift, .wall-row:hover .wall-drift-rev, .wall-row:focus-within .wall-drift { animation-play-state: paused; }
+@keyframes wall-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .wall-drift, .wall-drift-rev { animation: none; } }

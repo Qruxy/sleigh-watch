@@ -1,4 +1,4 @@
-import { SantaSkyWatch } from '@/components/santa/santa-sky-watch';
+import { SantaPage } from '@/components/santa/santa-page';
 import { SiteHeader, SiteFooter } from '@/components/site-chrome';
 
 export default function Home() {
@@ -6,7 +6,7 @@ export default function Home() {
     <>
       <SiteHeader />
       <main>
-        <SantaSkyWatch />
+        <SantaPage />
       </main>
       <SiteFooter />
     </>

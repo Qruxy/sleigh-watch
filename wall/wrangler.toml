@@ -1,0 +1,20 @@
+name = "sleigh-watch-wall"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# The site allowed to post letters (the GitHub Pages origin).
+ALLOWED_ORIGIN = "https://qruxy.github.io"
+# "1" shows letters as soon as they pass the word checks; "0" waits for a moderator.
+AUTO_APPROVE = "0"
+
+[triggers]
+# Daily tidy-up: see scheduled() in src/index.js.
+crons = ["17 6 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sleigh-watch-wall"
+database_id = "REPLACE_AFTER_wrangler_d1_create"
+
+# Secret, set with: npx wrangler secret put ADMIN_KEY

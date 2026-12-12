@@ -9,6 +9,7 @@
  * The letter is saved in this browser only; the reply is composed on the device.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ReadAloud } from '@/components/read-aloud';
 import NextImage from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
 import { asset } from '@/lib/asset';
@@ -68,6 +69,9 @@ export function SantaMailroom({ name, town, lat, lon, reducedMotion, onName }: P
     [scene, letter, town],
   );
   const km = Math.round(distanceKm({ lat, lon }, POLE));
+  // Families in the US (and the UK) think in miles.
+  const [miles, setMiles] = useState(false);
+  useEffect(() => { setMiles(/-(US|GB|LR|MM)\b/i.test(navigator.language || '')); }, []);
 
   const send = (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,6 +85,7 @@ export function SantaMailroom({ name, town, lat, lon, reducedMotion, onName }: P
     } catch {
       // Private mode: the reply still shows now, it just will not be there next visit.
     }
+    window.dispatchEvent(new Event('sleighwatch-letter'));
     onName(final.name);
     setLetter(final);
     setScene('sending');
@@ -111,7 +116,7 @@ export function SantaMailroom({ name, town, lat, lon, reducedMotion, onName }: P
 
   return (
     <section id="write" ref={top} data-scene={scene} aria-labelledby="mail-title" className="scroll-mt-20">
-      <div className="mb-5 flex items-center gap-4">
+      <div className="mx-auto mb-5 flex max-w-3xl items-center gap-4">
         <NextImage src={asset('/img/icon-letter.webp')} alt="" width={72} height={72} className="h-16 w-16 shrink-0 sm:h-20 sm:w-20" />
         <div>
           <p className="font-display text-sm font-semibold uppercase tracking-wider text-gold">North Pole Post Office</p>
@@ -149,10 +154,16 @@ export function SantaMailroom({ name, town, lat, lon, reducedMotion, onName }: P
 
               <label className="mt-5 block text-xl sm:text-2xl">
                 This year I was kind when I
-                <input
+                <textarea
                   value={letter.deed}
-                  onChange={(e) => setLetter({ ...letter, deed: e.target.value.slice(0, 80) })}
-                  className="letter-line mt-1 w-full"
+                  rows={1}
+                  onChange={(e) => {
+                    setLetter({ ...letter, deed: e.target.value.replace(/\n/g, ' ').slice(0, 80) });
+                    // Grow to fit, so a long kind deed wraps instead of sliding out of sight.
+                    e.target.style.height = 'auto';
+                    e.target.style.height = `${e.target.scrollHeight}px`;
+                  }}
+                  className="letter-line mt-1 w-full resize-none overflow-hidden leading-relaxed"
                   placeholder="helped my little brother tidy up"
                   aria-label="A kind thing you did"
                 />
@@ -202,7 +213,7 @@ export function SantaMailroom({ name, town, lat, lon, reducedMotion, onName }: P
                   type="submit"
                   className="press inline-flex min-h-[60px] shrink-0 items-center gap-2 rounded-full bg-[#D7263D] px-8 font-display text-xl font-bold text-white shadow-[0_12px_30px_-10px_rgba(215,38,61,0.9)] hover:bg-[#c01f34] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8b1426]"
                 >
-                  Send to the North Pole <span aria-hidden="true">✉</span>
+                  Send to Santa <span aria-hidden="true">✉</span>
                 </button>
               </div>
             </div>
@@ -222,7 +233,7 @@ export function SantaMailroom({ name, town, lat, lon, reducedMotion, onName }: P
             ref={(el) => el?.focus({ preventScroll: true })}
           >
             <Snow reducedMotion={reducedMotion} />
-            <SendingScene t={t} km={km} town={letter.town || town} name={letter.name} reducedMotion={reducedMotion} />
+            <SendingScene t={t} km={km} miles={miles} town={letter.town || town || 'Your house'} name={letter.name} reducedMotion={reducedMotion} />
             <button type="button" onClick={skip} className="absolute bottom-4 right-4 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white backdrop-blur hover:bg-white/20">
               Skip to Santa&apos;s reply
             </button>
@@ -250,7 +261,7 @@ function Caption({ children }: { children: React.ReactNode }) {
   );
 }
 
-function SendingScene({ t, km, town, name, reducedMotion }: { t: number; km: number; town: string; name: string; reducedMotion: boolean }) {
+function SendingScene({ t, km, miles, town, name, reducedMotion }: { t: number; km: number; miles: boolean; town: string; name: string; reducedMotion: boolean }) {
   const ease = [0.22, 1, 0.36, 1] as const;
   return (
     <AnimatePresence initial={false}>
@@ -301,7 +312,7 @@ function SendingScene({ t, km, town, name, reducedMotion }: { t: number; km: num
             <NextImage src={asset('/img/sleigh-flying.webp')} alt="" width={1024} height={683} className="h-auto w-full drop-shadow-[0_0_20px_rgba(255,90,90,0.45)]" />
           </motion.div>
           <p className="absolute inset-x-0 bottom-16 text-center font-display text-xl font-bold text-gold sm:text-2xl">
-            {fmtInt(km)} km to go… whoosh!
+            {miles ? `${fmtInt(km * 0.621371)} miles` : `${fmtInt(km)} km`} to go… whoosh!
           </p>
         </motion.div>
       )}
@@ -435,9 +446,13 @@ function ReplyLetter({ reply, name, reducedMotion, onAgain }: { reply: Reply; na
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <ReadAloud text={[...lines, 'Love, Santa.', reply.ps.text].join(' ')} label="Read Santa’s letter to me" className="min-h-[52px] bg-[#fdf0cf] px-5 text-base text-[#8b1426] hover:bg-white" />
         <button type="button" onClick={save} disabled={busy} className="press min-h-[52px] rounded-full bg-gold px-6 font-display text-lg font-bold text-[#1b1300] hover:bg-amber-200 disabled:opacity-60">
           {busy ? 'Making the picture…' : 'Keep Santa’s letter'}
         </button>
+        <a href="#cam" className="press inline-flex min-h-[52px] items-center gap-2 rounded-full bg-[#1f7a5a] px-6 font-display text-lg font-bold text-white shadow-[0_0_24px_-6px_rgba(52,211,153,0.8)] hover:bg-[#23906a]">
+          <span aria-hidden="true" className="cam-rec h-2.5 w-2.5 rounded-full bg-red-400" /> Catch Santa reading it
+        </a>
         <button type="button" onClick={onAgain} className="press min-h-[52px] rounded-full border border-white/25 px-6 font-display text-lg font-bold text-white hover:bg-white/10">
           Write another letter
         </button>

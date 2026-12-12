@@ -7,7 +7,7 @@
     "Dear {name}, your letter is pinned to my board right now, glowing brighter than any elf-made lamp. Thank you for writing!",
     "Dear {name}, what a marvellous letter it was. I read it twice, then read it again to the workshop cats.",
     "Dear {name}, your envelope reached me just as the cocoa wagon rolled through. Perfect timing, as always!",
-    "Dear {name}, the little snow owl from the North Pole brought your letter straight to my window. Clever bird!",
+    "Dear {name}, Rudolph flew your letter here so fast that the envelope was still glowing red when it landed on my desk!",
     "Dear {name}, your letter smells faintly of pine and good news. That is my favourite smell of the whole year!",
     "Dear {name}, I tucked your letter into my big red book so I could read it every night on my rounds. It made me smile.",
     "Dear {name}, your letter is the brightest thing to arrive all season. Even brighter than the twinkling workshop lights!",
@@ -143,10 +143,10 @@
       "Even on a sad day, you are not alone. The reindeer, the elves and I are all sending you the warmest snuggle we have."
     ],
     "missing": [
-      "Love travels further than my sleigh, and it will find the person you miss tonight. I have checked the map myself.",
+      "Thank you for telling me. I will keep them in my thoughts tonight, and I hope you get an extra big hug from someone close by.",
       "Missing someone is a warm kind of sad. It means the love is real and it is still travelling, even across snow.",
       "The people we miss stay right inside our hearts. Every time you think of them, that is love going for a walk.",
-      "When you miss someone, send a thought up to the stars. I catch them on my rounds and pass them along like post."
+      "When you miss someone, it is all right to feel sad and happy at the same time. Telling a favourite story about them can help."
     ],
     "worried": [
       "Take a deep breath with me. In through the nose, out through the mouth like sleigh bells. Better? Good. Now tell me more.",

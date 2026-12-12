@@ -13,7 +13,6 @@
     "serve": "npx --yes serve@14 out -l 4431"
   },
   "dependencies": {
-    "astronomy-engine": "2.1.19",
     "framer-motion": "^11.11.0",
     "maplibre-gl": "6.22.0",
     "next": "14.2.35",

@@ -176,9 +176,6 @@ export function composeReply(l: Letter): Reply {
     return { parts, ps: { who: 'Rudolph', text: fill('P.S. from Rudolph: I keep my nose glowing so nobody is ever in the dark alone. That includes you, {name}.', vars) } };
   }
 
-  const feelings = FEELING_WORDS.filter(([, w]) => has(everything, w)).slice(0, 2);
-  for (const [k] of feelings) parts.push({ kind: 'feeling', text: fill(pick(bank.feelings[k]), vars) });
-
   const deed = cleanDeed(l.deed);
   if (deed === null) {
     const quoted = l.deed.replace(/[{}<>]/g, '').replace(/\s+/g, ' ').trim().replace(/[.!?,;]+$/, '').slice(0, 80);
@@ -202,6 +199,18 @@ export function composeReply(l: Letter): Reply {
   for (const [k] of questions) parts.push({ kind: 'answer', text: fill(pick(bank.questions[k]), vars) });
 
   if (deed !== null && deed.length < 3) parts.push({ kind: 'kindness', text: fill(pick(bank.kindness_none), vars) });
+
+  // Feelings come last, just before goodbye, so a sad or missing line is never
+  // followed by a joke. Someone the child misses is named back to them.
+  // Happy feelings first; the tender one is the last thing before goodbye.
+  const feelings = FEELING_WORDS.filter(([, w]) => has(everything, w)).slice(0, 2)
+    .sort((x, y) => Number(x[0] !== 'excited') - Number(y[0] !== 'excited'));
+  const missed = l.note.match(/\bmiss(?:ing)? my ([a-z][a-z' -]{1,20}?)(?=[.,!?;]|\s+(?:and|so|a lot|very|too)\b|$)/i)?.[1]?.trim();
+  for (const [k] of feelings) {
+    const line = fill(pick(bank.feelings[k]), vars);
+    const safe = missed && !/\d|[<>{}]/.test(missed) ? (missed === missed.toUpperCase() ? missed.toLowerCase() : missed) : '';
+    parts.push({ kind: 'feeling', text: k === 'missing' && safe ? `I know you miss your ${safe}. ${line}` : line });
+  }
 
   parts.push({ kind: 'closer', text: fill(pick(bank.closers), vars) });
 

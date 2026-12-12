@@ -78,7 +78,7 @@ export function SantaHero({ now, ready, state, name, practicing, bedtime, reduce
         {/* Soft dark pool behind the words so they read over the painting. */}
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[85%] w-[min(100%,760px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(6,11,22,0.78)_0%,rgba(6,11,22,0.55)_45%,rgba(6,11,22,0)_72%)]" />
         <p className="font-display text-sm font-semibold tracking-wide text-amber-300">
-          Christmas Eve 2026 · Live from the North Pole
+          {live ? 'Christmas Eve 2026 · Live from the sleigh' : state.phase === 'home' ? 'Christmas 2026 · Back at the North Pole' : 'Christmas Eve 2026 · Countdown from the North Pole'}
         </p>
         <h1 id="santa-title" className="mx-auto mt-3 max-w-3xl font-display text-5xl font-bold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] sm:text-6xl lg:text-7xl">
           Sleigh Watch
@@ -86,7 +86,7 @@ export function SantaHero({ now, ready, state, name, practicing, bedtime, reduce
         <p className="mx-auto mt-4 max-w-2xl font-display text-2xl font-semibold text-amber-200 sm:text-3xl" aria-live="polite">
           {headline}
         </p>
-        <p className="mx-auto mt-3 max-w-xl text-base font-medium text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.9)] sm:text-lg">{sub}</p>
+        <p className="mx-auto mt-3 max-w-xl text-balance text-base font-medium text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.9)] sm:text-lg">{sub}</p>
 
         {bedtime && name && !practicing && (
           <div role="status" className="mx-auto mt-6 max-w-md rounded-2xl border border-amber-300/40 bg-[#0b1a3a]/85 px-5 py-4 text-amber-50 backdrop-blur">

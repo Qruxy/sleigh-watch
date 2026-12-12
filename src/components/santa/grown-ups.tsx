@@ -7,6 +7,7 @@ import { asset } from '@/lib/asset';
 
 /** Set NEXT_PUBLIC_TIP_URL at build time (a payment link) to show the $1 button. */
 const TIP_URL = process.env.NEXT_PUBLIC_TIP_URL || '';
+const WALL = !!process.env.NEXT_PUBLIC_WALL_URL;
 
 export function GrownUps() {
   const [shared, setShared] = useState('');
@@ -25,33 +26,52 @@ export function GrownUps() {
   return (
     <section id="grown-ups" aria-labelledby="grownups-title" className="scroll-mt-20 rounded-3xl border border-white/10 bg-card/90 p-5 sm:p-8">
       <h2 id="grownups-title" className="font-display text-3xl font-bold text-foreground">For grown-ups</h2>
+      <p className="mt-1 text-muted-foreground">How it works, privacy, and how the pictures are made.</p>
       <div className="mt-5 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-4 text-base leading-relaxed text-foreground/90">
-          <p>
-            <strong className="text-foreground">How it works.</strong> The flight is a story told with real geography. Santa reaches
+        <div className="space-y-2 self-start text-base leading-relaxed text-foreground/90">
+          <details className="group rounded-2xl border border-white/10 bg-white/[0.03] open:bg-white/[0.05]">
+            <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 font-display text-lg font-bold text-white [&::-webkit-details-marker]:hidden">
+              How it works
+              <span aria-hidden="true" className="text-xl text-white/60 transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <p className="px-4 pb-4">The flight is a story told with real geography. Santa reaches
             each place close to its local midnight, so the sleigh rides the real night westward around the Earth. The globe uses NASA
-            satellite imagery, and the night shadow is worked out for the current minute. The Moon, planets and sunset in
-            &ldquo;Look up&rdquo; are real, for your location.
-          </p>
-          <p>
-            <strong className="text-foreground">Letters to Santa.</strong> Santa&apos;s reply is put together on this device from
+            satellite imagery, and the night shadow is worked out for the current minute. The route visits
+            {' '}1,386 real towns on every inhabited continent (town data from GeoNames).</p>
+          </details>
+          <details className="group rounded-2xl border border-white/10 bg-white/[0.03] open:bg-white/[0.05]">
+            <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 font-display text-lg font-bold text-white [&::-webkit-details-marker]:hidden">
+              Letters to Santa
+              <span aria-hidden="true" className="text-xl text-white/60 transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <p className="px-4 pb-4">Santa&apos;s reply is put together on this device from
             hundreds of lines our elves wrote. It answers what your child wrote about, and it never promises a present: what is under
-            the tree is up to you. The letter is not sent anywhere. Only you see it.
-          </p>
-          <p>
-            <strong className="text-foreground">Privacy.</strong> Your child&apos;s name, town and letter never leave this device.
-            They are saved in this browser only. Certificates and replies are drawn in the browser, and &ldquo;Use my location&rdquo;
-            is rounded to about 10&nbsp;km and never sent anywhere. No ads, no accounts, no tracking. The globe&apos;s map pictures
-            come from OpenFreeMap and NASA, which see your internet address like any website does, but nothing you type.
-          </p>
-          <p>
-            <strong className="text-foreground">Made with AI.</strong> The artwork was painted with AI image tools. The reindeer
-            messages and Santa&apos;s reply lines were drafted with AI, then checked line by line (also with AI) for facts, kindness and
-            anything that could promise a present.
-          </p>
+            the tree is up to you. The letter is not sent anywhere. Only you see it.</p>
+          </details>
+          <details className="group rounded-2xl border border-white/10 bg-white/[0.03] open:bg-white/[0.05]">
+            <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 font-display text-lg font-bold text-white [&::-webkit-details-marker]:hidden">
+              Privacy
+              <span aria-hidden="true" className="text-xl text-white/60 transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <p className="px-4 pb-4">Your child&apos;s name, town and letter never leave this device.
+            They are saved in this browser only{WALL ? ', unless you choose to pin a first name, town and one wish to the Letter Wall, where the elves check it before anyone sees it' : ''}. Certificates, replies and North Pole Cam pictures are made in the browser; a photo
+            of a letter is never uploaded. &ldquo;Use my location&rdquo; is rounded to about 1&nbsp;km and stays here, and the town
+            search looks through a list that came with the page. No ads, no accounts, no tracking. The globe&apos;s map pictures come
+            from OpenFreeMap and NASA, which see your internet address like any website does, but nothing you type.</p>
+          </details>
+          <details className="group rounded-2xl border border-white/10 bg-white/[0.03] open:bg-white/[0.05]">
+            <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 font-display text-lg font-bold text-white [&::-webkit-details-marker]:hidden">
+              Made with AI
+              <span aria-hidden="true" className="text-xl text-white/60 transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <p className="px-4 pb-4">The artwork and the North Pole Cam rooms were painted with AI
+            image tools; the people in them are not real. Your child&apos;s letter is placed into those pictures on this device, so it
+            is their real letter, word for word. The reindeer messages and Santa&apos;s reply lines were drafted with AI, then checked
+            line by line (also with AI) for facts, kindness and anything that could promise a present.</p>
+          </details>
         </div>
 
-        <div className="rounded-2xl border border-amber-300/30 bg-gradient-to-b from-[#241a06]/60 to-[#081329] p-5">
+        <div className="self-start rounded-2xl border border-amber-300/30 bg-gradient-to-b from-[#241a06]/60 to-[#081329] p-5">
           <div className="flex items-center gap-3">
             <NextImage src={asset('/img/icon-gift.webp')} alt="" width={56} height={56} className="h-14 w-14" />
             <p className="font-display text-2xl font-bold text-white">Keep the magic free</p>

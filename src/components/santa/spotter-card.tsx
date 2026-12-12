@@ -8,8 +8,9 @@
 import NextImage from 'next/image';
 import { asset } from '@/lib/asset';
 import { useEffect, useMemo, useState } from 'react';
-import { STOPS } from '@/lib/santa/route';
-import { cleanName, type Spotter, type Place } from './use-spotter';
+import { cleanName, type Home, type Spotter, type Place } from './use-spotter';
+import { PlacePicker } from './place-picker';
+import { bedtimesFor } from './tonight-plan';
 import { drawCertificate } from './certificate';
 import { dayIn, possessive, timeIn } from './format';
 
@@ -21,41 +22,22 @@ interface Props {
   onFlyHome: () => void;
 }
 
-const placesSorted = [...STOPS].sort((a, b) => a.name.localeCompare(b.name));
-
 export function SpotterCard({ spotter, place, onSave, onForget, onFlyHome }: Props) {
   const [editing, setEditing] = useState(!spotter.name);
   const [draft, setDraft] = useState(spotter.name);
-  const [stopId, setStopId] = useState<string>(spotter.stopId != null ? String(spotter.stopId) : '');
-  const [locating, setLocating] = useState(false);
+  const [home, setHome] = useState<Home | null>(null);
   const [note, setNote] = useState('');
   const [certBusy, setCertBusy] = useState(false);
   const [certUrl, setCertUrl] = useState<string | null>(null);
 
-  const bedtime = useMemo(() => place.arrival - 3.5 * 3600_000, [place.arrival]);
-
-  const useLocation = () => {
-    if (!('geolocation' in navigator)) { setNote('This browser can\'t share a location. Pick the nearest city instead.'); return; }
-    setLocating(true);
-    setNote('');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        // Rounded to about 10 km: enough for an arrival time, never an address.
-        const coords = { lat: Math.round(pos.coords.latitude * 10) / 10, lon: Math.round(pos.coords.longitude * 10) / 10 };
-        onSave({ coords, stopId: null, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
-        setNote('Got it. Your rough location stays on this device.');
-      },
-      () => { setLocating(false); setNote('No problem. Pick the nearest city from the list instead.'); },
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 3600_000 },
-    );
-  };
+  // The same bedtime the Christmas Eve plan shows for ages 6 to 8.
+  const bedtime = useMemo(() => bedtimesFor(place)[1].at, [place]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const name = cleanName(draft).trim();
     if (!name) { setNote('Type a first name to make the badge.'); return; }
-    onSave({ name, ...(stopId ? { stopId: Number(stopId), coords: null } : {}) });
+    onSave({ name, ...(home ? { home } : {}) });
     setEditing(false);
     setNote('');
   };
@@ -63,7 +45,7 @@ export function SpotterCard({ spotter, place, onSave, onForget, onFlyHome }: Pro
   const makeCertificate = async () => {
     setCertBusy(true);
     try {
-      const blob = await drawCertificate(spotter.name, place.fromDevice ? 'home' : place.label);
+      const blob = await drawCertificate(spotter.name, place.source === 'device' ? 'home' : place.label);
       if (certUrl) URL.revokeObjectURL(certUrl);
       setCertUrl(URL.createObjectURL(blob));
     } catch (err) {
@@ -98,20 +80,10 @@ export function SpotterCard({ spotter, place, onSave, onForget, onFlyHome }: Pro
             />
           </div>
           <div>
-            <label htmlFor="spotter-place" className="block text-sm font-semibold text-foreground">Where will you be on Christmas Eve?</label>
-            <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
-              <select
-                id="spotter-place"
-                value={stopId}
-                onChange={(e) => setStopId(e.target.value)}
-                className="min-h-[48px] flex-1 rounded-xl border border-white/15 bg-[#060B16] px-3 text-base text-foreground focus:border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-300/40"
-              >
-                <option value="">{spotter.coords ? 'Using my location' : 'Pick your town'}</option>
-                {placesSorted.map((s) => <option key={s.id} value={s.id}>{s.name}, {s.country}</option>)}
-              </select>
-              <button type="button" onClick={useLocation} disabled={locating} className="press min-h-[48px] rounded-xl border border-sky-400/40 px-4 text-sm font-semibold text-sky-200 hover:bg-sky-400/10 disabled:opacity-60">
-                {locating ? 'Finding you…' : 'Use my location'}
-              </button>
+            <p className="block text-sm font-semibold text-foreground">Where will you be on Christmas Eve? <span className="font-normal text-slate-400">(optional)</span></p>
+            <div className="mt-1.5">
+              <PlacePicker onPick={(h) => setHome(h)} />
+              {home && <p className="mt-2 text-sm text-emerald-200">✓ {home.source === 'device' ? 'Home, on this device' : `${home.label}, ${home.region}`}</p>}
             </div>
           </div>
           {note && <p role="status" className="text-sm text-amber-200">{note}</p>}
@@ -124,30 +96,30 @@ export function SpotterCard({ spotter, place, onSave, onForget, onFlyHome }: Pro
   }
 
   return (
-    <section aria-labelledby="spotter-title" className="flex flex-col rounded-3xl border border-amber-300/30 bg-gradient-to-b from-[#1a2a52] to-card p-5 sm:p-7">
+    <section aria-labelledby="spotter-title" className="badge-card relative flex flex-col rounded-3xl p-5 sm:p-7">
       <div className="flex items-start gap-4">
         <NextImage src={asset('/img/icon-home.webp')} alt="" width={72} height={72} className="h-16 w-16 shrink-0 sm:h-20 sm:w-20" />
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">Official Sleigh Spotter</p>
           <h2 id="spotter-title" className="font-display text-3xl font-bold text-white">{spotter.name}</h2>
           <p className="mt-2 text-lg leading-snug text-slate-100">
-            Santa reaches {place.fromDevice ? `${possessive(spotter.name)} house` : place.label} at about{' '}
+            Santa reaches {place.source === 'device' ? `${possessive(spotter.name)} house` : place.label} at about{' '}
             <strong className="text-amber-200">{timeIn(place.arrival, place.timeZone)}</strong> on {dayIn(place.arrival, place.timeZone)}.
           </p>
           <p className="mt-2 text-sm text-slate-300">
-            Sleigh rule: lights out by {timeIn(bedtime, place.timeZone)}. Santa skips houses where anyone is still awake!
+            Bedtime on Christmas Eve: {timeIn(bedtime, place.timeZone)}. <a href="#tonight" className="font-semibold text-indigo-200 underline underline-offset-4">See tonight&apos;s plan</a>
           </p>
         </div>
       </div>
       <div className="mt-5 grid gap-2 sm:grid-cols-3">
         <button type="button" onClick={makeCertificate} disabled={certBusy} className="press min-h-[48px] rounded-full bg-amber-300 px-4 font-bold text-[#1b1300] hover:bg-amber-200 disabled:opacity-60">
-          {certBusy ? 'Drawing…' : 'Make my certificate'}
+          {certBusy ? 'Drawing…' : 'My certificate'}
         </button>
         <button type="button" onClick={onFlyHome} className="press min-h-[48px] rounded-full border border-sky-400/50 px-4 font-semibold text-sky-100 hover:bg-sky-400/10">
           Zoom to my town
         </button>
         <button type="button" onClick={() => { setDraft(spotter.name); setEditing(true); }} className="press min-h-[48px] rounded-full border border-white/15 px-4 font-semibold text-slate-200 hover:bg-white/5">
-          Change
+          Edit name or town
         </button>
       </div>
       {certUrl && (
@@ -155,7 +127,7 @@ export function SpotterCard({ spotter, place, onSave, onForget, onFlyHome }: Pro
           {/* eslint-disable-next-line @next/next/no-img-element -- local blob URL from the canvas */}
           <img src={certUrl} alt={`Official Sleigh Spotter certificate for ${spotter.name}`} className="mx-auto max-h-80 w-auto rounded-lg shadow-lg" />
           <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <a href={certUrl} download={`sky-spotter-${spotter.name.toLowerCase().replace(/[^a-z]+/g, '-')}.png`} className="press inline-flex min-h-[44px] items-center rounded-full bg-primary px-5 font-semibold text-primary-foreground">
+            <a href={certUrl} download={`sleigh-spotter-${spotter.name.toLowerCase().replace(/[^a-z]+/g, '-')}.png`} className="press inline-flex min-h-[44px] items-center rounded-full bg-primary px-5 font-semibold text-primary-foreground">
               Download
             </a>
             <button
@@ -183,13 +155,13 @@ export function SpotterCard({ spotter, place, onSave, onForget, onFlyHome }: Pro
 }
 
 const MISSIONS = [
-  { id: 'moon', text: 'Find the Moon and say what shape it is tonight' },
-  { id: 'polaris', text: 'Face north and find Polaris, the star Santa steers by' },
-  { id: 'planet', text: 'Spot a planet: it shines steady and does not twinkle' },
+  { id: 'letter', text: 'Write Santa a letter (he writes back!)' },
+  { id: 'snack', text: 'Leave a snack for the reindeer: find each one’s favourite below' },
+  { id: 'sleep', text: 'Be fast asleep before the sleigh reaches your town' },
 ] as const;
-const MISSION_KEY = 'sleighwatch-missions-v1';
+const MISSION_KEY = 'sleighwatch-missions-v2';
 
-/** Three real sky tasks for any clear December night; ticks stay on this device. */
+/** Three Christmas Eve jobs; ticks stay on this device. */
 function SpotterMissions() {
   const [done, setDone] = useState<string[]>([]);
   useEffect(() => {
@@ -212,8 +184,8 @@ function SpotterMissions() {
   const all = done.length === MISSIONS.length;
   return (
     <div className="mt-6 rounded-2xl border border-white/10 bg-[#060B16]/60 p-4">
-      <p className="font-display text-lg font-bold text-white">{all ? 'Mission complete! Rudolph is proud of you.' : 'Sleigh Spotter mission'}</p>
-      <p className="text-sm text-slate-300">Any clear night before Christmas. Tips are in Look up tonight, below.</p>
+      <p className="font-display text-lg font-bold text-white">{all ? 'Mission complete! Rudolph is proud of you.' : 'Sleigh Spotter jobs'}</p>
+      <p className="text-sm text-slate-300">Three jobs for Christmas Eve. Tick them off as you go.</p>
       <ul className="mt-3 space-y-2">
         {MISSIONS.map((m) => {
           const on = done.includes(m.id);

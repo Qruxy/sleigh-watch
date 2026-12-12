@@ -144,7 +144,7 @@ export function SantaPage() {
 
       <section id="track" ref={globeRef} aria-label="Live map" className="scroll-mt-16">
         <div className="relative w-full sm:h-[74vh]">
-          <div className="relative h-[58vh] min-h-[380px] sm:absolute sm:inset-0 sm:h-auto">
+          <div className="relative h-[50vh] min-h-[340px] sm:absolute sm:inset-0 sm:h-auto">
           <SantaGlobe
             sayings={sayings}
             state={state}

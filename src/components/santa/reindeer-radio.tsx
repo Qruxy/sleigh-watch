@@ -22,12 +22,14 @@ interface Props {
   reducedMotion: boolean;
 }
 
-interface Msg { key: string; who: ReindeerName; place?: string; text: string; at?: number }
+/** `say` is what the play button reads when it differs from the shown text
+ *  (a recorded line without the child's name or wish in it). */
+interface Msg { key: string; who: ReindeerName; place?: string; text: string; say?: string; at?: number }
 
 function preflight(name: string, wish: string): Msg[] {
   const kid = name || 'Sleigh Spotter';
   const heard: Msg[] = wish
-    ? [{ key: 'p0', who: 'Dasher', text: `Dasher here! I saw ${kid === 'Sleigh Spotter' ? 'your' : `${kid}'s`} letter on Santa's desk. The elves keep giggling and whispering about "${wish}"!` }]
+    ? [{ key: 'p0', who: 'Dasher', text: `Dasher here! I saw ${kid === 'Sleigh Spotter' ? 'your' : `${kid}'s`} letter on Santa's desk. The elves keep giggling and whispering about "${wish}"!`, say: "Dasher here! I saw your letter on Santa's desk. The elves keep giggling and whispering about it!" }]
     : [];
   return [
     ...heard,
@@ -64,7 +66,7 @@ export function ReindeerRadio({ state, name, homeStopId, wish, reducedMotion }: 
     window.setTimeout(() => {
       const r = REPLIES[turn.current++ % REPLIES.length];
       const text = name ? r.text.replace('I hear you loud and clear!', `I hear you loud and clear, ${name}!`) : r.text;
-      setTalk((t) => [{ key: `t${turn.current}`, who: r.who, text }, ...t].slice(0, 2));
+      setTalk((t) => [{ key: `t${turn.current}`, who: r.who, text, say: r.text }, ...t].slice(0, 2));
       setBusy(false);
     }, reducedMotion ? 0 : 900);
   };
@@ -79,7 +81,7 @@ export function ReindeerRadio({ state, name, homeStopId, wish, reducedMotion }: 
       if (!s.text && !(name && s.id === homeStopId)) continue;
       let text = s.text || `Landing in ${s.name} now. Shhh!`;
       if (name && s.id === homeStopId) text = `${name}, we're right over ${s.name}! Close your eyes tight… ${text}`;
-      msgs.push({ key: `s${s.id}`, who: reindeerFor(s.id), place: `${s.name}, ${s.country}`, text, at: s.t });
+      msgs.push({ key: `s${s.id}`, who: reindeerFor(s.id), place: `${s.name}, ${s.country}`, text, say: s.text || undefined, at: s.t });
     }
     if (state.phase === 'home') {
       msgs.unshift({ key: 'home', who: 'Rudolph', text: `Every gift is delivered and we're back at the Pole. Merry Christmas${name ? `, ${name}` : ''}! Thank you for watching over us tonight.` });
@@ -122,7 +124,7 @@ export function ReindeerRadio({ state, name, homeStopId, wish, reducedMotion }: 
                   {m.at && <span className="text-[#6b4a2b]"> · {timeIn(m.at)}</span>}
                 </p>
                 <p className="mt-0.5 text-[15px] leading-snug">{m.text}</p>
-                {m === msgs[0] && <ReadAloud who="reindeer" text={m.text} label="Play message" className="-ml-1 mt-1 min-h-[36px] bg-[#1f6b3a]/10 px-3 text-[#1f6b3a] hover:bg-[#1f6b3a]/20" />}
+                {m === msgs[0] && <ReadAloud who="reindeer" text={m.say ?? m.text} label="Play message" className="-ml-1 mt-1 min-h-[36px] bg-[#1f6b3a]/10 px-3 text-[#1f6b3a] hover:bg-[#1f6b3a]/20" />}
               </div>
             </motion.li>
           ))}

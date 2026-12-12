@@ -102,6 +102,14 @@ export default function SantaGlobe({ sayings, state, now, follow, onUserMove, ho
         renderWorldCopies: false,
         maxPitch: 0,
         dragRotate: false,
+        // The page scrolls straight past the globe: one finger or the mouse
+        // wheel scrolls the page; two fingers (or Ctrl/⌘ + wheel) move the globe.
+        cooperativeGestures: true,
+        locale: {
+          'CooperativeGesturesHandler.WindowsHelpText': 'Hold Ctrl and scroll to zoom the globe',
+          'CooperativeGesturesHandler.MacHelpText': 'Hold ⌘ and scroll to zoom the globe',
+          'CooperativeGesturesHandler.MobileHelpText': 'Use two fingers to spin the globe',
+        },
       });
     } catch (err) {
       // No WebGL (old phone, blocked GPU): show the text-only fallback below.

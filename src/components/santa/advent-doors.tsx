@@ -140,7 +140,7 @@ export function AdventDoors({ now, name, reducedMotion }: { now: number; name: s
             <div className="min-w-0 flex-1 text-center sm:text-left">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b3122b]">Door {door.day} · {KIND[door.kind]} from {door.who}</p>
               <p className="mt-2 font-hand text-2xl leading-snug sm:text-[28px]">{door.text}</p>
-              <ReadAloud who={door.who === 'Santa' ? 'santa' : door.who === 'The elves' ? 'elf' : 'reindeer'} text={`${door.who === 'Santa' ? '' : `${door.who} says: `}${door.text}${door.answer && punch ? ` ${door.answer}` : ''}`} className="mt-2 bg-[#3a1d0b]/10 text-[#3a1d0b] hover:bg-[#3a1d0b]/15" />
+              <ReadAloud lines={[{ who: door.who === 'Santa' ? 'santa' : door.who === 'The elves' ? 'elf' : 'reindeer', text: door.text }, ...(door.answer && punch ? [{ who: (door.who === 'Santa' ? 'santa' : door.who === 'The elves' ? 'elf' : 'reindeer') as 'santa' | 'elf' | 'reindeer', text: door.answer }] : [])]} className="mt-2 bg-[#3a1d0b]/10 text-[#3a1d0b] hover:bg-[#3a1d0b]/15" />
               {door.answer && (
                 punch ? (
                   <motion.p initial={reducedMotion ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mt-2 font-display text-2xl font-bold text-[#1f6b3a]">
